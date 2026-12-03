@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import ContactForm from "../ui/ContactForm";
 import { useEffect, useRef } from "react";
@@ -15,7 +15,6 @@ const formVariant = {
 };
 
 const Contact = () => {
-
   const contactRef = useRef();
   const inView = useInView(contactRef, {
     once: true,
@@ -33,14 +32,24 @@ const Contact = () => {
     <section ref={contactRef} id="contact">
       <div className="max-w-[1426px] max-lg:py-10 px-5 py-20 mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-14 items-center">
-          <motion.div initial='hidden' variants={contactVariant} animate={contactControls} className="lg:col-span-6">
+          <motion.div
+            initial="hidden"
+            variants={contactVariant}
+            animate={contactControls}
+            className="lg:col-span-6"
+          >
             <img
               className="rounded-2xl"
-              src="/assets/nexoro-team.jpg"
+              src="/assets/Web-Image.jpeg"
               alt="building"
             />
           </motion.div>
-          <motion.div initial='hidden' variants={formVariant} animate={contactControls} className="lg:col-span-6">
+          <motion.div
+            initial="hidden"
+            variants={formVariant}
+            animate={contactControls}
+            className="lg:col-span-6"
+          >
             <ContactForm />
           </motion.div>
         </div>

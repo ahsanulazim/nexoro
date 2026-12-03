@@ -436,7 +436,7 @@ const PointsAndLeaderboardContent = () => {
               <span className="text-xs font-semibold opacity-60">pts</span>
             </div>
             <p className="text-[11px] opacity-60 mt-1.5">
-              Projects: +{summary.monthlyProjectPoints || 0} • Extra: +
+              Tasks: +{summary.monthlyProjectPoints || 0} • Extra: +
               {summary.monthlyExtraPoints || 0}
             </p>
           </div>
@@ -492,7 +492,7 @@ const PointsAndLeaderboardContent = () => {
               </span>
             </div>
             <p className="text-[11px] opacity-60 mt-1.5">
-              {summary.completedProjects || 0} Completed Projects •{" "}
+              {summary.completedProjects || 0} Completed Tasks •{" "}
               {summary.approvedExtraWorks || 0} Extra Works
             </p>
           </div>
@@ -620,7 +620,7 @@ const PointsAndLeaderboardContent = () => {
               </div>
               <p className="text-xs opacity-60 mt-0.5">
                 Rankings are calculated in real-time based on completed client
-                projects and approved extra work.
+                tasks and approved extra work.
               </p>
             </div>
 
@@ -726,7 +726,7 @@ const PointsAndLeaderboardContent = () => {
                     <div className="grid grid-cols-2 gap-2 pt-3 border-t border-base-200 text-xs">
                       <div className="bg-base-200/60 p-2 rounded-lg">
                         <span className="opacity-60 block text-[10px]">
-                          Client Projects
+                          Client Tasks
                         </span>
                         <span className="font-bold">
                           {member.completedProjectsCount} (+
@@ -757,7 +757,7 @@ const PointsAndLeaderboardContent = () => {
                   <tr className="bg-base-200/70 text-xs uppercase font-bold opacity-70">
                     <th>Rank</th>
                     <th>Member</th>
-                    <th>Project Points</th>
+                    <th>Task Points</th>
                     <th>Extra Work Points</th>
                     <th>Total Points</th>
                     <th>Last Activity</th>
@@ -918,7 +918,9 @@ const PointsAndLeaderboardContent = () => {
             <div className="space-y-2.5">
               {historyLogs.map((log) => {
                 const isReverted = log.status === "reverted";
-                const isProject = log.type === "project_completed";
+                const isProject =
+                  log.type === "project_completed" ||
+                  log.type === "task_completed";
 
                 return (
                   <div

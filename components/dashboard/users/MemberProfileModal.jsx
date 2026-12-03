@@ -24,7 +24,12 @@ import {
   LuCircleCheck,
   LuCalendar,
   LuCalendarDays,
+  LuWallet,
+  LuChevronLeft,
+  LuChevronRight,
 } from "react-icons/lu";
+
+const PROJECTS_PER_PAGE = 15;
 
 // Avatar colors matching UserRow
 const AVATAR_COLORS = [
@@ -57,6 +62,7 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [timeframe, setTimeframe] = useState("all");
   const [failedModalImg, setFailedModalImg] = useState(null);
+  const [pageState, setPageState] = useState({ key: "", page: 1 });
 
   const memberId = member?._id || member?.uid || member?.email;
 
@@ -112,7 +118,12 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
   // 2. Compute dynamic stats for the selected timeframe
   const currentStats = useMemo(() => {
     if (timeframe === "all" && serverStats) {
-      return serverStats;
+      return {
+        ...serverStats,
+        payableEarnings: Number(serverStats.payableEarnings) || 0,
+        pendingEarnings: Number(serverStats.pendingEarnings) || 0,
+        totalMemberEarnings: Number(serverStats.totalMemberEarnings) || 0,
+      };
     }
 
     const list = Array.isArray(timeframeProjects) ? timeframeProjects : [];
@@ -125,23 +136,38 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
     let totalGrossRevenue = 0;
     let totalCollectedRevenue = 0;
     let totalCosts = 0;
+    let payableEarnings = 0;
+    let pendingEarnings = 0;
     let totalTasks = 0;
     let completedTasks = 0;
+    let totalRewardPoints = 0;
 
     list.forEach((p) => {
       const statusLower = (p.status || "pending").toLowerCase();
-      if (statusLower === "completed") completedProjects++;
+      const isCancelled = statusLower === "cancelled";
+      const isCompleted =
+        !isCancelled && (Boolean(p.isCompleted) || statusLower === "completed");
+      const isPayable = !isCancelled && (Boolean(p.isPayable) || isCompleted);
+
+      if (isCompleted) completedProjects++;
       else if (["processing", "active", "in progress"].includes(statusLower))
         activeProjects++;
-      else if (statusLower === "cancelled") cancelledProjects++;
+      else if (isCancelled) cancelledProjects++;
       else pendingProjects++;
 
       const price = Number(p.price) || 0;
       const amount = Number(p.amount) || 0;
       const cost = Number(p.cost) || 0;
+      const memberEarning = Number(p.memberEarning) || 0;
 
-      if (statusLower !== "cancelled") {
+      if (!isCancelled) {
         totalGrossRevenue += price;
+        if (isPayable) {
+          payableEarnings += memberEarning;
+        } else {
+          pendingEarnings += memberEarning;
+        }
+        totalRewardPoints += Number(p.earnedPoints) || 0;
       }
       totalCollectedRevenue += amount;
       totalCosts += cost;
@@ -152,6 +178,7 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
 
     const netProfit = totalCollectedRevenue - totalCosts;
     const grossProfit = totalGrossRevenue - totalCosts;
+    const totalMemberEarnings = payableEarnings + pendingEarnings;
     const completionRate =
       totalProjects > 0
         ? Math.round((completedProjects / totalProjects) * 100)
@@ -169,7 +196,10 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
       totalCosts,
       netProfit,
       grossProfit,
-      totalRewardPoints: completedProjects * 5,
+      payableEarnings,
+      pendingEarnings,
+      totalMemberEarnings,
+      totalRewardPoints,
       totalTasks,
       completedTasks,
     };
@@ -180,15 +210,21 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
     const list = Array.isArray(timeframeProjects) ? timeframeProjects : [];
     return list.filter((project) => {
       const statusLower = (project.status || "").toLowerCase();
+      const isCancelled = statusLower === "cancelled";
+      const isCompleted =
+        !isCancelled &&
+        (Boolean(project.isCompleted) || statusLower === "completed");
       let matchTab = true;
       if (filterTab === "active") {
-        matchTab = ["processing", "active", "in progress", "pending"].includes(
-          statusLower,
-        );
+        matchTab =
+          !isCompleted &&
+          ["processing", "active", "in progress", "pending"].includes(
+            statusLower,
+          );
       } else if (filterTab === "completed") {
-        matchTab = statusLower === "completed";
+        matchTab = isCompleted;
       } else if (filterTab === "cancelled") {
-        matchTab = statusLower === "cancelled";
+        matchTab = isCancelled;
       }
 
       if (!matchTab) return false;
@@ -204,6 +240,60 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
       );
     });
   }, [timeframeProjects, filterTab, searchTerm]);
+
+  // 4. Paginate filtered projects (15 per page)
+  const paginationKey = `${memberId || ""}|${timeframe}|${filterTab}|${searchTerm}`;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProjects.length / PROJECTS_PER_PAGE),
+  );
+  const rawPage = pageState.key === paginationKey ? pageState.page : 1;
+  const currentPage = Math.min(Math.max(1, rawPage), totalPages);
+  const setCurrentPage = (page) =>
+    setPageState({
+      key: paginationKey,
+      page: Math.min(Math.max(1, page), totalPages),
+    });
+
+  const startIndex = (currentPage - 1) * PROJECTS_PER_PAGE;
+  const paginatedProjects = useMemo(
+    () => filteredProjects.slice(startIndex, startIndex + PROJECTS_PER_PAGE),
+    [filteredProjects, startIndex],
+  );
+  const startItem = filteredProjects.length === 0 ? 0 : startIndex + 1;
+  const endItem = Math.min(
+    startIndex + PROJECTS_PER_PAGE,
+    filteredProjects.length,
+  );
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, "...", totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [
+        1,
+        "...",
+        totalPages - 4,
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ];
+    }
+    return [
+      1,
+      "...",
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      "...",
+      totalPages,
+    ];
+  }, [currentPage, totalPages]);
 
   // Timeframe display label
   const timeframeLabel = useMemo(() => {
@@ -323,11 +413,17 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {isLoading ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {[1, 2, 3, 4].map((i) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                {[1, 2, 3, 4, 5].map((i) => (
                   <div
                     key={i}
-                    className="h-28 rounded-xl bg-base-200/60 animate-pulse"
+                    className={`h-28 rounded-xl bg-base-200/60 animate-pulse ${
+                      i <= 3
+                        ? "lg:col-span-2"
+                        : i === 5
+                          ? "sm:col-span-2 lg:col-span-3"
+                          : "lg:col-span-3"
+                    }`}
                   />
                 ))}
               </div>
@@ -402,10 +498,10 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                 </div>
               </div>
 
-              {/* 4 Top Overview Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {/* 5 Overview Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 {/* 1. Projects Breakdown */}
-                <div className="rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
+                <div className="lg:col-span-2 rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-base-content/60">
                       Projects Handled
@@ -433,7 +529,7 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                 </div>
 
                 {/* 2. Total Gross Deal Value */}
-                <div className="rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
+                <div className="lg:col-span-2 rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-base-content/60">
                       Total Project Value
@@ -453,7 +549,7 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                 </div>
 
                 {/* 3. Collected Revenue & Net Profit */}
-                <div className="rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
+                <div className="lg:col-span-2 rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-base-content/60">
                       Collected & Profit
@@ -484,7 +580,7 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                 </div>
 
                 {/* 4. Completion Rate & Points */}
-                <div className="rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
+                <div className="lg:col-span-3 rounded-xl border border-base-200 bg-base-100 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-base-content/60">
                       Delivery & Points
@@ -512,6 +608,44 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                       {currentStats.completedTasks} / {currentStats.totalTasks}{" "}
                       sub-tasks finished
                     </p>
+                  </div>
+                </div>
+
+                {/* 5. Payable Member Earnings */}
+                <div className="sm:col-span-2 lg:col-span-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 shadow-2xs hover:shadow-xs transition-shadow">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-base-content/75">
+                      Payable Earnings
+                    </span>
+                    <span className="p-2 rounded-lg bg-emerald-500/15 text-emerald-600">
+                      <LuWallet className="size-4" />
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-baseline justify-between gap-2">
+                    <span className="text-2xl font-bold text-emerald-600">
+                      ৳{(currentStats.payableEarnings || 0).toLocaleString()}
+                    </span>
+                    <span className="badge badge-sm badge-soft badge-success font-semibold gap-1">
+                      <LuCircleCheck className="size-3" />{" "}
+                      {currentStats.completedProjects} Completed
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] pt-1.5 border-t border-emerald-500/15">
+                    <span className="text-base-content/60">
+                      Pending:{" "}
+                      <span className="font-semibold text-warning">
+                        ৳{(currentStats.pendingEarnings || 0).toLocaleString()}
+                      </span>
+                    </span>
+                    <span className="text-base-content/60">
+                      Total Assigned:{" "}
+                      <span className="font-semibold text-base-content/85">
+                        ৳
+                        {(
+                          currentStats.totalMemberEarnings || 0
+                        ).toLocaleString()}
+                      </span>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -599,30 +733,41 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                       </p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto max-h-72">
-                      <table className="table table-xs w-full">
-                        <thead className="bg-base-200/60 sticky top-0 z-10 text-[11px] uppercase tracking-wider text-base-content/70">
-                          <tr>
-                            <th className="py-2.5 pl-4">Project / Service</th>
-                            <th className="py-2.5">Client</th>
-                            <th className="py-2.5 text-right">Budget (৳)</th>
-                            <th className="py-2.5 text-right">Collected (৳)</th>
-                            <th className="py-2.5 text-right">Profit (৳)</th>
-                            <th className="py-2.5 text-center">Status</th>
-                            <th className="py-2.5 text-center">Payment</th>
-                            <th className="py-2.5 pr-4 text-right">Date</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-base-200/60 text-xs">
-                          {filteredProjects.map((p) => {
+                    <>
+                      <div className="overflow-x-auto">
+                        <table className="table table-xs w-full">
+                          <thead className="bg-base-200/60 sticky top-0 z-10 text-[11px] uppercase tracking-wider text-base-content/70">
+                            <tr>
+                              <th className="py-2.5 pl-4">Project / Service</th>
+                              <th className="py-2.5">Client</th>
+                              <th className="py-2.5 text-right">Budget (৳)</th>
+                              <th className="py-2.5 text-right">
+                                Collected (৳)
+                              </th>
+                              <th className="py-2.5 text-right">Profit (৳)</th>
+                              <th className="py-2.5 text-right">Earning (৳)</th>
+                              <th className="py-2.5 text-center">Status</th>
+                              <th className="py-2.5 text-center">Payment</th>
+                              <th className="py-2.5 pr-4 text-right">Date</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-base-200/60 text-xs">
+                            {paginatedProjects.map((p) => {
                             const statusLower = (p.status || "").toLowerCase();
-                            const isDone = statusLower === "completed";
-                            const isProg = [
-                              "processing",
-                              "active",
-                              "in progress",
-                            ].includes(statusLower);
                             const isCancel = statusLower === "cancelled";
+                            const isDone =
+                              !isCancel &&
+                              (Boolean(p.isCompleted) ||
+                                statusLower === "completed");
+                            const isProg =
+                              !isCancel &&
+                              !isDone &&
+                              ["processing", "active", "in progress"].includes(
+                                statusLower,
+                              );
+                            const isPayable =
+                              !isCancel && (Boolean(p.isPayable) || isDone);
+                            const memberEarning = Number(p.memberEarning) || 0;
 
                             const payLower = (p.payment || "").toLowerCase();
                             const isPaid = payLower === "success";
@@ -668,6 +813,44 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                                   >
                                     ৳{p.profit?.toLocaleString()}
                                   </span>
+                                </td>
+
+                                <td className="py-2.5 text-right whitespace-nowrap">
+                                  {isCancel ? (
+                                    <span className="text-base-content/40">
+                                      —
+                                    </span>
+                                  ) : (
+                                    <div className="flex flex-col items-end">
+                                      <span
+                                        className={`font-semibold ${
+                                          isPayable
+                                            ? "text-emerald-600"
+                                            : "text-base-content/75"
+                                        }`}
+                                      >
+                                        ৳{memberEarning.toLocaleString()}
+                                      </span>
+                                      {memberEarning > 0 && (
+                                        <span
+                                          className={`text-[10px] font-medium ${
+                                            isPayable
+                                              ? "text-emerald-600/80"
+                                              : "text-warning"
+                                          }`}
+                                        >
+                                          {isPayable ? "Payable" : "Pending"}
+                                          {p.memberRateValue
+                                            ? ` • ${
+                                                p.memberRateType === "flat"
+                                                  ? `৳${p.memberRateValue}`
+                                                  : `${p.memberRateValue}%`
+                                              }`
+                                            : ""}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </td>
 
                                 <td className="py-2.5 text-center whitespace-nowrap">
@@ -717,6 +900,70 @@ export default function MemberProfileModal({ member, isOpen, onClose }) {
                         </tbody>
                       </table>
                     </div>
+
+                    {/* Pagination Controls */}
+                    <div className="px-4 py-2.5 border-t border-base-200 bg-base-200/30 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                      <span className="text-[11px] text-base-content/60">
+                        Showing{" "}
+                        <span className="font-semibold text-base-content">
+                          {startItem}–{endItem}
+                        </span>{" "}
+                        of{" "}
+                        <span className="font-semibold text-base-content">
+                          {filteredProjects.length}
+                        </span>{" "}
+                        projects
+                      </span>
+
+                      {totalPages > 1 && (
+                        <div className="join">
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPage(currentPage - 1)}
+                            disabled={currentPage <= 1}
+                            className="join-item btn btn-xs bg-base-100 border-base-300 gap-1"
+                          >
+                            <LuChevronLeft className="size-3.5" /> Prev
+                          </button>
+
+                          {pageNumbers.map((pageNum, idx) =>
+                            pageNum === "..." ? (
+                              <button
+                                key={`ellipsis-${idx}`}
+                                type="button"
+                                disabled
+                                className="join-item btn btn-xs btn-disabled bg-base-100 border-base-300"
+                              >
+                                ...
+                              </button>
+                            ) : (
+                              <button
+                                key={pageNum}
+                                type="button"
+                                onClick={() => setCurrentPage(pageNum)}
+                                className={`join-item btn btn-xs border-base-300 ${
+                                  currentPage === pageNum
+                                    ? "btn-primary font-semibold"
+                                    : "bg-base-100"
+                                }`}
+                              >
+                                {pageNum}
+                              </button>
+                            ),
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPage(currentPage + 1)}
+                            disabled={currentPage >= totalPages}
+                            className="join-item btn btn-xs bg-base-100 border-base-300 gap-1"
+                          >
+                            Next <LuChevronRight className="size-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
                   )}
                 </div>
               </div>

@@ -5,6 +5,7 @@ import {
   LuBan,
   LuCircleCheck,
   LuClock,
+  LuHandCoins,
   LuHourglass,
   LuLayoutGrid,
   LuSearch,
@@ -64,6 +65,13 @@ const OrderNav = ({
       icon: <LuHourglass className="size-4" />,
       count: statusCounts?.pending ?? 0,
       badgeColor: "badge-info",
+    },
+    {
+      key: "due",
+      label: "Due",
+      icon: <LuHandCoins className="size-4" />,
+      count: statusCounts?.due ?? 0,
+      badgeColor: "badge-warning",
     },
     {
       key: "cancelled",

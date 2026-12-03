@@ -1,7 +1,62 @@
 "use client";
 import { useRef, useState } from "react";
+import Script from "next/script";
+import { toast } from "react-toastify";
 import { LuBuilding, LuMail, LuSmartphone, LuUserRound } from "react-icons/lu";
 import ContactModal from "./ContactModal";
+
+const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+const RECAPTCHA_ACTION = "contact_form";
+
+const waitForGrecaptcha = (timeoutMs = 5000) =>
+  new Promise((resolve, reject) => {
+    if (typeof window !== "undefined" && window.grecaptcha?.ready) {
+      resolve(window.grecaptcha);
+      return;
+    }
+
+    const start = Date.now();
+    const interval = setInterval(() => {
+      if (typeof window !== "undefined" && window.grecaptcha?.ready) {
+        clearInterval(interval);
+        resolve(window.grecaptcha);
+      } else if (Date.now() - start >= timeoutMs) {
+        clearInterval(interval);
+        reject(
+          new Error(
+            "Security verification failed to load. Please refresh the page or disable ad blockers and try again.",
+          ),
+        );
+      }
+    }, 100);
+  });
+
+const getRecaptchaToken = async () => {
+  if (!RECAPTCHA_SITE_KEY) {
+    throw new Error(
+      "reCAPTCHA site key is not configured. Please contact the site administrator.",
+    );
+  }
+
+  const grecaptcha = await waitForGrecaptcha();
+
+  return new Promise((resolve, reject) => {
+    grecaptcha.ready(async () => {
+      try {
+        const token = await grecaptcha.execute(RECAPTCHA_SITE_KEY, {
+          action: RECAPTCHA_ACTION,
+        });
+        if (!token) {
+          reject(new Error("Failed to generate security verification token."));
+          return;
+        }
+        resolve(token);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  });
+};
 
 const ContactForm = () => {
   const sendModal = useRef();
@@ -10,14 +65,19 @@ const ContactForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    const formData = {
-      name: e.target.name.value,
-      company: e.target.company.value,
-      email: e.target.email.value,
-      phone: e.target.phone.value.trim() === "" ? null : e.target.phone.value,
-      message: e.target.message.value,
-    };
+
     try {
+      const recaptchaToken = await getRecaptchaToken();
+
+      const formData = {
+        name: e.target.name.value,
+        company: e.target.company.value,
+        email: e.target.email.value,
+        phone: e.target.phone.value.trim() === "" ? null : e.target.phone.value,
+        message: e.target.message.value,
+        recaptchaToken,
+      };
+
       let response = await fetch(
         `${process.env.NEXT_PUBLIC_API_BASE}/queries`,
         {
@@ -28,8 +88,9 @@ const ContactForm = () => {
           body: JSON.stringify(formData),
         },
       );
-      if (!response.ok) {
-        // Fallback to legacy endpoint if /queries is unreachable
+
+      if (response.status === 404) {
+        // Fallback to legacy endpoint only if /queries route does not exist
         response = await fetch(
           `${process.env.NEXT_PUBLIC_API_BASE}/messages`,
           {
@@ -41,13 +102,21 @@ const ContactForm = () => {
           },
         );
       }
+
       if (!response.ok) {
-        throw new Error("Network response was not ok");
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(
+          errData.message || "Failed to send message. Please try again.",
+        );
       }
+
       sendModal.current.showModal();
       e.target.reset();
     } catch (error) {
       console.error("There was a problem with the fetch operation:", error);
+      toast.error(
+        error.message || "Something went wrong. Please try again later.",
+      );
     } finally {
       setLoading(false);
     }
@@ -55,6 +124,12 @@ const ContactForm = () => {
 
   return (
     <>
+      {RECAPTCHA_SITE_KEY && (
+        <Script
+          src={`https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`}
+          strategy="afterInteractive"
+        />
+      )}
       <ContactModal ref={sendModal} />
       <form className="fieldset" onSubmit={handleSubmit}>
         <h2 className="text-2xl md:text-3xl xl:text-5xl font-semibold">
@@ -94,7 +169,7 @@ const ContactForm = () => {
         <label className="input xl:input-md  w-full rounded-full mb-3">
           <LuMail />
           <input
-            type="text"
+            type="email"
             name="email"
             placeholder="Email"
             className="grow"
@@ -118,7 +193,7 @@ const ContactForm = () => {
         <button
           type="submit"
           className={`btn btn-primary ${loading ? "" : "btn-nexoro-primary"} rounded-full`}
-          disabled={loading ? true : false}
+          disabled={loading}
         >
           {loading ? (
             <>
@@ -129,6 +204,28 @@ const ContactForm = () => {
             <>Send</>
           )}
         </button>
+
+        <p className="text-xs text-gray-500 mt-3 text-center">
+          This site is protected by reCAPTCHA and the Google{" "}
+          <a
+            href="https://policies.google.com/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-main"
+          >
+            Privacy Policy
+          </a>{" "}
+          and{" "}
+          <a
+            href="https://policies.google.com/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-main"
+          >
+            Terms of Service
+          </a>{" "}
+          apply.
+        </p>
       </form>
     </>
   );

@@ -22,7 +22,10 @@ import {
 import { HiOutlineCurrencyBangladeshi } from "react-icons/hi";
 
 export default function PayDealPage() {
-  const { dealId } = useParams();
+  const params = useParams();
+  const dealId = String(params?.dealId || "")
+    .replace(/^(\{\{1\}\}|%7B%7B1%7D%7D)/i, "")
+    .trim();
   const searchParams = useSearchParams();
   const router = useRouter();
 

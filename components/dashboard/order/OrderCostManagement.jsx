@@ -12,6 +12,7 @@ import {
   LuReceipt,
   LuTrash2,
   LuTrendingUp,
+  LuUsers,
   LuWallet,
 } from "react-icons/lu";
 import { toast } from "react-toastify";
@@ -37,12 +38,21 @@ const OrderCostManagement = ({ order }) => {
 
   const isAssignedToMe = Boolean(
     currentUser?.user &&
-    ((order?.assignedTo &&
-      (String(order.assignedTo) === currentUserId ||
-        String(order.assignedTo).toLowerCase() === currentUserEmail ||
-        String(order.assignedTo).toLowerCase() === currentUserName)) ||
-      (order?.assignedMemberEmail &&
-        order.assignedMemberEmail.toLowerCase() === currentUserEmail)),
+      ((order?.assignedTo &&
+        (String(order.assignedTo) === currentUserId ||
+          String(order.assignedTo).toLowerCase() === currentUserEmail ||
+          String(order.assignedTo).toLowerCase() === currentUserName)) ||
+        (order?.assignedMemberEmail &&
+          order.assignedMemberEmail.toLowerCase() === currentUserEmail) ||
+        (Array.isArray(order?.assignedMembers) &&
+          order.assignedMembers.some(
+            (m) =>
+              (m.memberId && String(m.memberId) === currentUserId) ||
+              (m.memberEmail &&
+                m.memberEmail.toLowerCase() === currentUserEmail) ||
+              (m.memberName &&
+                m.memberName.toLowerCase() === currentUserName),
+          ))),
   );
 
   const canManageCosts = isAdmin || (isMember && isAssignedToMe);
@@ -59,13 +69,48 @@ const OrderCostManagement = ({ order }) => {
   const discount = Number(order?.discount || 0);
   const contractValue = Math.max(0, orderPrice - discount);
 
+  // Assigned members fee / payout (expense for admin)
+  const assignedMembers = Array.isArray(order?.assignedMembers)
+    ? order.assignedMembers
+    : [];
+
+  const totalMemberFee =
+    assignedMembers.length > 0
+      ? assignedMembers.reduce((acc, m) => {
+          if (
+            m?.amount !== undefined &&
+            m?.amount !== null &&
+            !isNaN(Number(m.amount)) &&
+            Number(m.amount) > 0
+          ) {
+            return acc + Number(m.amount);
+          }
+          const rateVal = Math.max(0, Number(m?.rateValue) || 0);
+          const amt =
+            m?.rateType === "flat"
+              ? rateVal
+              : Math.round(orderPrice * (rateVal / 100));
+          return acc + amt;
+        }, 0)
+      : order?.rateValue !== undefined &&
+          order?.rateValue !== null &&
+          !isNaN(Number(order.rateValue))
+        ? order?.rateType === "flat"
+          ? Math.max(0, Number(order.rateValue) || 0)
+          : Math.round(
+              orderPrice *
+                (Math.max(0, Number(order.rateValue) || 0) / 100),
+            )
+        : 0;
+
   let paidAmount = Number(order?.amount || 0);
   if (order?.payment === "Success" && paidAmount === 0 && contractValue > 0) {
     paidAmount = contractValue;
   }
 
-  const netRevenue = contractValue - totalCost;
-  const realizedProfit = paidAmount - totalCost;
+  const totalExpenses = totalCost + totalMemberFee;
+  const netRevenue = contractValue - totalExpenses;
+  const realizedProfit = paidAmount - totalExpenses;
   const dueAmount =
     order?.payment === "Success" ? 0 : Math.max(0, contractValue - paidAmount);
 
@@ -116,17 +161,36 @@ const OrderCostManagement = ({ order }) => {
       </div>
 
       {/* Revenue & Profit Stat Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
         <div className="bg-base-200/80 p-3 rounded-xl border border-base-300">
           <span className="text-[11px] font-medium opacity-60 flex items-center gap-1">
-            <LuWallet className="size-3 text-warning" /> Total Cost
+            <LuWallet className="size-3 text-warning" /> Project Cost
           </span>
           <p className="text-base sm:text-lg font-bold text-error mt-0.5 flex items-center">
             <FaBangladeshiTakaSign className="inline-block text-sm" />
             {totalCost.toLocaleString()}
           </p>
-          <span className="text-[10px] opacity-50">
+          <span className="text-[10px] opacity-50 block truncate">
             {costs.length} {costs.length === 1 ? "expense" : "expenses"}
+          </span>
+        </div>
+
+        <div className="bg-base-200/80 p-3 rounded-xl border border-base-300">
+          <span className="text-[11px] font-medium opacity-60 flex items-center gap-1">
+            <LuUsers className="size-3 text-secondary" /> Member Fee
+          </span>
+          <p className="text-base sm:text-lg font-bold text-warning mt-0.5 flex items-center">
+            <FaBangladeshiTakaSign className="inline-block text-sm" />
+            {totalMemberFee.toLocaleString()}
+          </p>
+          <span className="text-[10px] opacity-50 block truncate">
+            {assignedMembers.length > 0
+              ? `${assignedMembers.length} assigned ${
+                  assignedMembers.length === 1 ? "member" : "members"
+                }`
+              : order?.assignedMember && order?.assignedMember !== "Not Assigned"
+                ? order.assignedMember
+                : "None assigned"}
           </span>
         </div>
 
@@ -142,7 +206,9 @@ const OrderCostManagement = ({ order }) => {
             <FaBangladeshiTakaSign className="inline-block text-sm" />
             {netRevenue.toLocaleString()}
           </p>
-          <span className="text-[10px] opacity-50">Projected profit</span>
+          <span className="text-[10px] opacity-50 block truncate">
+            Projected profit
+          </span>
         </div>
 
         <div className="bg-base-200/80 p-3 rounded-xl border border-base-300">
@@ -157,10 +223,12 @@ const OrderCostManagement = ({ order }) => {
             <FaBangladeshiTakaSign className="inline-block text-sm" />
             {realizedProfit.toLocaleString()}
           </p>
-          <span className="text-[10px] opacity-50">Paid - Total Cost</span>
+          <span className="text-[10px] opacity-50 block truncate">
+            Paid - All Costs
+          </span>
         </div>
 
-        <div className="bg-base-200/80 p-3 rounded-xl border border-base-300">
+        <div className="bg-base-200/80 p-3 rounded-xl border border-base-300 col-span-2 sm:col-span-1">
           <span className="text-[11px] font-medium opacity-60 flex items-center gap-1">
             <LuHandCoins className="size-3 text-warning" /> Client Due
           </span>
@@ -172,11 +240,64 @@ const OrderCostManagement = ({ order }) => {
             <FaBangladeshiTakaSign className="inline-block text-sm" />
             {dueAmount.toLocaleString()}
           </p>
-          <span className="text-[10px] opacity-50">
+          <span className="text-[10px] opacity-50 block truncate">
             {dueAmount > 0 ? "Receivable" : "Full paid"}
           </span>
         </div>
       </div>
+
+      {/* Assigned Members Fee Breakdown */}
+      {assignedMembers.length > 0 && totalMemberFee > 0 && (
+        <div className="bg-base-200/50 rounded-xl p-3 border border-base-300/70">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold opacity-70 uppercase tracking-wider flex items-center gap-1.5">
+              <LuUsers className="size-3.5 text-secondary" />
+              Assigned Member Fees ({assignedMembers.length})
+            </span>
+            <span className="text-xs font-bold text-warning flex items-center gap-1">
+              <span>Total:</span>
+              <span className="flex items-center">
+                <FaBangladeshiTakaSign className="inline-block text-[11px]" />
+                {totalMemberFee.toLocaleString()}
+              </span>
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {assignedMembers.map((m, idx) => {
+              const val = Math.max(0, Number(m?.rateValue) || 0);
+              const mAmount =
+                m?.amount !== undefined &&
+                m?.amount !== null &&
+                !isNaN(Number(m.amount)) &&
+                Number(m.amount) > 0
+                  ? Number(m.amount)
+                  : m?.rateType === "flat"
+                    ? val
+                    : Math.round(orderPrice * (val / 100));
+
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-base-100 border border-base-300/60 text-xs shadow-xs"
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="font-semibold text-base-content truncate">
+                      {m.memberName || m.memberEmail || "Member"}
+                    </p>
+                    <p className="text-[10px] opacity-60 truncate">
+                      Rate: {m.rateType === "flat" ? `৳${val}` : `${val}%`}
+                    </p>
+                  </div>
+                  <span className="font-bold text-warning shrink-0 flex items-center">
+                    <FaBangladeshiTakaSign className="inline-block text-[11px]" />
+                    {mAmount.toLocaleString()}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Itemized Cost List */}
       <div className="space-y-2">

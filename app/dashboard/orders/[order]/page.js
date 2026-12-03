@@ -38,7 +38,40 @@ const Order = () => {
         0,
       ) || 0),
   );
-  const netRevenue = Math.max(0, orderPrice - discount) - totalCost;
+  const assignedMembers = Array.isArray(data?.order?.assignedMembers)
+    ? data.order.assignedMembers
+    : [];
+  const memberFee =
+    assignedMembers.length > 0
+      ? assignedMembers.reduce((acc, m) => {
+          if (
+            m?.amount !== undefined &&
+            m?.amount !== null &&
+            !isNaN(Number(m.amount)) &&
+            Number(m.amount) > 0
+          ) {
+            return acc + Number(m.amount);
+          }
+          const rateVal = Math.max(0, Number(m?.rateValue) || 0);
+          return (
+            acc +
+            (m?.rateType === "flat"
+              ? rateVal
+              : Math.round(orderPrice * (rateVal / 100)))
+          );
+        }, 0)
+      : data?.order?.rateValue !== undefined &&
+          data?.order?.rateValue !== null &&
+          !isNaN(Number(data.order.rateValue))
+        ? data.order.rateType === "flat"
+          ? Math.max(0, Number(data.order.rateValue) || 0)
+          : Math.round(
+              orderPrice *
+                (Math.max(0, Number(data.order.rateValue) || 0) / 100),
+            )
+        : 0;
+
+  const netRevenue = Math.max(0, orderPrice - discount) - (totalCost + memberFee);
 
   return (
     <main>
@@ -180,6 +213,14 @@ const Order = () => {
                         Project Cost:{" "}
                         <span className="font-semibold">
                           -৳{totalCost.toLocaleString()}
+                        </span>
+                      </p>
+                    )}
+                    {memberFee > 0 && (
+                      <p className="flex justify-between text-warning">
+                        Member Fee:{" "}
+                        <span className="font-semibold">
+                          -৳{memberFee.toLocaleString()}
                         </span>
                       </p>
                     )}

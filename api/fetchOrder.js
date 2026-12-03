@@ -39,18 +39,23 @@ export const assignOrder = async ({ orderId, ...data }) => {
 export const updateOrderTasks = async ({
   orderId,
   tasks,
+  toggleTask,
   assignedTo,
+  assignedMembers,
   rewardPoints,
 }) => {
-  const res = await api.put(
-    "/orders/updateTasks",
-    { tasks, assignedTo, rewardPoints },
-    {
-      params: {
-        id: orderId,
-      },
+  const payload = {};
+  if (tasks !== undefined) payload.tasks = tasks;
+  if (toggleTask !== undefined) payload.toggleTask = toggleTask;
+  if (assignedTo !== undefined) payload.assignedTo = assignedTo;
+  if (assignedMembers !== undefined) payload.assignedMembers = assignedMembers;
+  if (rewardPoints !== undefined) payload.rewardPoints = rewardPoints;
+
+  const res = await api.put("/orders/updateTasks", payload, {
+    params: {
+      id: orderId,
     },
-  );
+  });
   return res.data;
 };
 

@@ -24,6 +24,121 @@ import {
 } from "react-icons/lu";
 import { toast } from "react-toastify";
 
+const parsePointsValue = (val, fallback = 5) => {
+  if (val === "" || val === null || val === undefined) return fallback;
+  const num = Number(val);
+  return Number.isNaN(num) ? fallback : Math.max(0, num);
+};
+
+const MemberTasksSection = ({
+  memberIndex,
+  memberLabel,
+  watchedTasks = [],
+  control,
+  register,
+  errors,
+}) => {
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: `assignedMembers.${memberIndex}.tasks`,
+  });
+
+  const memberTotalPoints = (watchedTasks || [])
+    .filter((t) => t?.task && String(t.task).trim())
+    .reduce((sum, t) => sum + parsePointsValue(t.points, 5), 0);
+
+  return (
+    <div className="pt-2.5 border-t border-base-200 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold opacity-75 flex items-center gap-1.5 flex-wrap">
+          <LuListTodo className="size-3.5 text-primary" />
+          <span>
+            Tasks for {memberLabel} <span className="text-error">*</span>
+          </span>
+          <span className="badge badge-warning badge-soft badge-xs font-bold gap-0.5">
+            <LuAward className="size-2.5" /> {memberTotalPoints} pts
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={() => append({ task: "", points: 5, isCompleted: false })}
+          className="btn btn-xs btn-ghost text-primary gap-1 h-6 min-h-0 px-1.5 shrink-0"
+        >
+          <LuPlus className="size-3" /> Add Task
+        </button>
+      </div>
+
+      <div className="space-y-1.5">
+        {fields.map((field, tIdx) => (
+          <div key={field.id} className="space-y-0.5">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <input
+                type="checkbox"
+                className="checkbox checkbox-xs sm:checkbox-sm checkbox-success shrink-0"
+                title="Mark completed"
+                {...register(
+                  `assignedMembers.${memberIndex}.tasks.${tIdx}.isCompleted`,
+                )}
+              />
+              <input
+                type="text"
+                placeholder={`Task #${tIdx + 1} for ${memberLabel}...`}
+                className={`input input-sm input-bordered w-full ${
+                  errors?.assignedMembers?.[memberIndex]?.tasks?.[tIdx]?.task
+                    ? "input-error"
+                    : ""
+                }`}
+                {...register(
+                  `assignedMembers.${memberIndex}.tasks.${tIdx}.task`,
+                  {
+                    required: "Task description cannot be empty",
+                  },
+                )}
+              />
+              <div
+                className="relative w-20 sm:w-24 shrink-0"
+                title="Points for this task (default 5)"
+              >
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="5"
+                  className="input input-sm input-bordered w-full pr-7 font-semibold"
+                  {...register(
+                    `assignedMembers.${memberIndex}.tasks.${tIdx}.points`,
+                    {
+                      min: { value: 0, message: "Min 0" },
+                    },
+                  )}
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold opacity-55 pointer-events-none">
+                  pts
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={fields.length <= 1}
+                onClick={() => remove(tIdx)}
+                className="btn btn-sm btn-square btn-ghost text-error hover:bg-error/10 shrink-0"
+                title="Remove task"
+              >
+                <LuTrash2 className="size-3.5" />
+              </button>
+            </div>
+            {errors?.assignedMembers?.[memberIndex]?.tasks?.[tIdx]?.task && (
+              <p className="text-error text-[11px] pl-6">
+                {
+                  errors.assignedMembers[memberIndex].tasks[tIdx].task.message
+                }
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const AddProjectModal = ({ ref }) => {
   const { currentUser } = useAuth();
   const isAdmin = currentUser?.user?.role === "admin";
@@ -53,6 +168,7 @@ const AddProjectModal = ({ ref }) => {
           memberId: "",
           rateType: "percentage",
           rateValue: 0,
+          tasks: [{ task: "", points: 5, isCompleted: false }],
         },
       ],
       clientId: "",
@@ -66,14 +182,7 @@ const AddProjectModal = ({ ref }) => {
       paymentMethod: "",
       amount: 0,
       deadline: "",
-      rewardPoints: 5,
-      tasks: [{ task: "", isCompleted: false }],
     },
-  });
-
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "tasks",
   });
 
   const {
@@ -93,6 +202,19 @@ const AddProjectModal = ({ ref }) => {
   const selectedService = services?.find((s) => s.slug === selectedSlug);
   const servicePlans = selectedService?.plans || [];
 
+  const selectedMemberIds = watchedAssignedMembers
+    .map((m) => String(m?.memberId || "").trim())
+    .filter(Boolean);
+
+  const totalProjectTaskPoints = watchedAssignedMembers.reduce(
+    (sum, m) =>
+      sum +
+      (m?.tasks || [])
+        .filter((t) => t?.task && String(t.task).trim())
+        .reduce((tSum, t) => tSum + parsePointsValue(t.points, 5), 0),
+    0,
+  );
+
   const { mutate, isPending } = useMutation({
     mutationFn: createProject,
     onSuccess: (res) => {
@@ -101,13 +223,17 @@ const AddProjectModal = ({ ref }) => {
       queryClient.invalidateQueries({ queryKey: ["member-profile-stats"] });
       queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
       queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
-      toast.success(res?.message || "Project created and assigned successfully!");
+      toast.success(
+        res?.message || "Project created and assigned successfully!",
+      );
       reset();
       ref?.current?.close();
     },
     onError: (err) => {
       toast.error(
-        err?.response?.data?.message || err?.message || "Failed to create project",
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to create project",
       );
     },
   });
@@ -123,30 +249,65 @@ const AddProjectModal = ({ ref }) => {
       return;
     }
 
-    const validMembers = (data.assignedMembers || [])
-      .filter((m) => m.memberId && String(m.memberId).trim() !== "")
-      .map((m) => ({
-        memberId: m.memberId,
-        rateType: m.rateType || "percentage",
-        rateValue: Math.max(0, Number(m.rateValue) || 0),
-      }));
+    const validMembersRaw = (data.assignedMembers || []).filter(
+      (m) => m.memberId && String(m.memberId).trim() !== "",
+    );
 
-    if (validMembers.length === 0) {
+    if (validMembersRaw.length === 0) {
       toast.error("Please select at least one member to assign this project");
       return;
     }
 
-    const validTasks = (data.tasks || [])
-      .filter((t) => t?.task && String(t.task).trim() !== "")
-      .map((t) => ({
-        task: String(t.task).trim(),
-        isCompleted: Boolean(t.isCompleted),
-      }));
-
-    if (validTasks.length === 0) {
-      toast.error("Please add at least one valid task");
-      return;
+    // Check duplicate members
+    const seenIds = new Set();
+    for (const m of validMembersRaw) {
+      const idStr = String(m.memberId).trim();
+      if (seenIds.has(idStr)) {
+        const info = assignableUsers?.find((u) => String(u._id) === idStr);
+        toast.error(
+          `${info?.name || info?.email || "A member"} is selected more than once.`,
+        );
+        return;
+      }
+      seenIds.add(idStr);
     }
+
+    // Flatten tasks per member and ensure every selected member has at least 1 task
+    const validTasks = [];
+    for (let idx = 0; idx < validMembersRaw.length; idx++) {
+      const m = validMembersRaw[idx];
+      const info = assignableUsers?.find(
+        (u) => String(u._id) === String(m.memberId),
+      );
+      const label = info?.name || info?.email || `Assignee #${idx + 1}`;
+      const memberTasks = (m.tasks || [])
+        .filter((t) => t?.task && String(t.task).trim() !== "")
+        .map((t) => ({
+          task: String(t.task).trim(),
+          points: parsePointsValue(t.points, 5),
+          isCompleted: Boolean(t.isCompleted),
+          assignedTo: String(m.memberId).trim(),
+          assignedToName: info?.name || info?.email || "",
+          assignedToEmail: info?.email || "",
+        }));
+
+      if (memberTasks.length === 0) {
+        toast.error(`Please add at least one task for ${label}`);
+        return;
+      }
+      validTasks.push(...memberTasks);
+    }
+
+    const validMembers = validMembersRaw.map((m) => ({
+      memberId: m.memberId,
+      rateType: m.rateType || "percentage",
+      rateValue: Math.max(0, Number(m.rateValue) || 0),
+    }));
+
+    const totalTaskPoints = validTasks.reduce(
+      (sum, t) => sum + (Number(t.points) || 0),
+      0,
+    );
 
     mutate({
       ...data,
@@ -161,10 +322,7 @@ const AddProjectModal = ({ ref }) => {
               (Number(data.servicePrice) || 0) - (Number(data.discount) || 0),
             )
           : Number(data.amount) || 0,
-      rewardPoints:
-        data.rewardPoints !== "" && data.rewardPoints !== undefined
-          ? Math.max(0, Number(data.rewardPoints))
-          : 5,
+      rewardPoints: totalTaskPoints,
       tasks: validTasks,
     });
   };
@@ -189,7 +347,8 @@ const AddProjectModal = ({ ref }) => {
                 Add New Project
               </h3>
               <p className="text-xs text-base-content/60">
-                Create a standalone project and assign tasks to a team member
+                Create a standalone project and assign individual tasks per team
+                member
               </p>
             </div>
           </div>
@@ -235,12 +394,13 @@ const AddProjectModal = ({ ref }) => {
               </select>
             </div>
 
-            {/* Multiple Assigned Members with Split Rates */}
+            {/* Multiple Assigned Members with Split Rates AND Dedicated Tasks */}
             <div className="p-4 rounded-xl bg-base-200/50 border border-base-300 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
                   <LuUserCheck className="size-4 text-primary" />
-                  Assign Team Member(s) & Rates <span className="text-error">*</span>
+                  Assign Team Member(s), Rates & Tasks{" "}
+                  <span className="text-error">*</span>
                 </label>
                 <button
                   type="button"
@@ -249,6 +409,7 @@ const AddProjectModal = ({ ref }) => {
                       memberId: "",
                       rateType: "percentage",
                       rateValue: 0,
+                      tasks: [{ task: "", points: 5, isCompleted: false }],
                     })
                   }
                   className="btn btn-xs btn-primary btn-soft gap-1"
@@ -257,7 +418,7 @@ const AddProjectModal = ({ ref }) => {
                 </button>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {memberFields.map((fieldItem, index) => {
                   const mData = watchedAssignedMembers[index] || {};
                   const rateVal = Math.max(0, Number(mData.rateValue) || 0);
@@ -265,15 +426,25 @@ const AddProjectModal = ({ ref }) => {
                     mData.rateType === "percentage"
                       ? Math.round(watchedPrice * (rateVal / 100))
                       : rateVal;
+                  const memberInfo = assignableUsers?.find(
+                    (u) => String(u._id) === String(mData.memberId),
+                  );
+                  const memberLabel =
+                    memberInfo?.name ||
+                    memberInfo?.email ||
+                    `Assignee #${index + 1}`;
 
                   return (
                     <div
                       key={fieldItem.id}
-                      className="p-3 rounded-lg bg-base-100 border border-base-200 space-y-2"
+                      className="p-3 rounded-lg bg-base-100 border border-base-200 space-y-2.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold opacity-60 uppercase">
-                          Assignee #{index + 1}
+                        <span className="text-xs font-bold text-primary flex items-center gap-1.5">
+                          <span className="badge badge-xs badge-primary">
+                            #{index + 1}
+                          </span>
+                          <span>{memberLabel}</span>
                         </span>
                         {memberFields.length > 1 && (
                           <button
@@ -292,12 +463,10 @@ const AddProjectModal = ({ ref }) => {
                         <div className="sm:col-span-6">
                           <select
                             className="select select-bordered select-sm w-full"
-                            {...register(
-                              `assignedMembers.${index}.memberId`,
-                              {
-                                required: index === 0 ? "Assignee is required" : false,
-                              },
-                            )}
+                            {...register(`assignedMembers.${index}.memberId`, {
+                              required:
+                                index === 0 ? "Assignee is required" : false,
+                            })}
                           >
                             <option value="">Select Member / Admin</option>
                             {assignableUsersLoading ? (
@@ -305,11 +474,26 @@ const AddProjectModal = ({ ref }) => {
                                 Loading members...
                               </option>
                             ) : (
-                              assignableUsers?.map((member) => (
-                                <option key={member._id} value={member._id}>
-                                  {member.name || member.email} ({member.role})
-                                </option>
-                              ))
+                              assignableUsers?.map((member) => {
+                                const isSelectedElsewhere =
+                                  String(member._id) !==
+                                    String(mData.memberId) &&
+                                  selectedMemberIds.includes(
+                                    String(member._id),
+                                  );
+                                return (
+                                  <option
+                                    key={member._id}
+                                    value={member._id}
+                                    disabled={isSelectedElsewhere}
+                                  >
+                                    {member.name || member.email} ({member.role})
+                                    {isSelectedElsewhere
+                                      ? " - Already added"
+                                      : ""}
+                                  </option>
+                                );
+                              })
                             )}
                           </select>
                         </div>
@@ -361,6 +545,16 @@ const AddProjectModal = ({ ref }) => {
                           </span>
                         </div>
                       )}
+
+                      {/* Dedicated Tasks for THIS Member */}
+                      <MemberTasksSection
+                        memberIndex={index}
+                        memberLabel={memberLabel}
+                        watchedTasks={mData.tasks}
+                        control={control}
+                        register={register}
+                        errors={errors}
+                      />
                     </div>
                   );
                 })}
@@ -474,7 +668,8 @@ const AddProjectModal = ({ ref }) => {
               <div className="fieldset">
                 <label className="label text-xs font-semibold flex items-center gap-1.5">
                   <LuCalendar className="size-3.5 text-primary" />
-                  Deadline <span className="text-[11px] opacity-60">(Optional)</span>
+                  Deadline{" "}
+                  <span className="text-[11px] opacity-60">(Optional)</span>
                 </label>
                 <input
                   type="date"
@@ -487,27 +682,20 @@ const AddProjectModal = ({ ref }) => {
                 <label className="label text-xs font-semibold flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <LuAward className="size-3.5 text-warning" />
-                    Completion Reward Points
+                    Total Task Points
                   </span>
                   <span className="badge badge-warning badge-xs font-semibold">
-                    Default: 5 pts
+                    Auto-calculated
                   </span>
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="5"
-                  className="input input-bordered w-full"
-                  {...register("rewardPoints", {
-                    min: { value: 0, message: "Points cannot be negative" },
-                    valueAsNumber: true,
-                  })}
-                />
-                {errors.rewardPoints && (
-                  <p className="text-error text-xs mt-1">
-                    {errors.rewardPoints.message}
-                  </p>
-                )}
+                <div className="input input-bordered w-full flex items-center justify-between bg-warning/10 border-warning/30">
+                  <span className="text-xs opacity-75">
+                    Sum of all task points
+                  </span>
+                  <span className="badge badge-warning badge-sm font-bold">
+                    +{totalProjectTaskPoints} pts
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -612,69 +800,6 @@ const AddProjectModal = ({ ref }) => {
                   />
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* 4. Project Tasks Checklist */}
-          <div className="p-4 rounded-xl bg-base-200/50 border border-base-300 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-75">
-                  <LuListTodo className="size-4 text-primary" />
-                  <span>
-                    Project Tasks Checklist <span className="text-error">*</span>
-                  </span>
-                </div>
-                <p className="text-[11px] opacity-60 mt-0.5">
-                  Add milestones or actionable tasks for the assigned member
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => append({ task: "", isCompleted: false })}
-                className="btn btn-xs btn-primary gap-1"
-              >
-                <LuPlus className="size-3.5" /> Add Task
-              </button>
-            </div>
-
-            <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-              {fields.map((field, index) => (
-                <div key={field.id} className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-sm checkbox-success shrink-0"
-                      title="Mark completed"
-                      {...register(`tasks.${index}.isCompleted`)}
-                    />
-                    <input
-                      type="text"
-                      placeholder={`Task #${index + 1} (e.g. Design initial mockups)`}
-                      className={`input input-sm input-bordered w-full ${
-                        errors?.tasks?.[index]?.task ? "input-error" : ""
-                      }`}
-                      {...register(`tasks.${index}.task`, {
-                        required: "Task description cannot be empty",
-                      })}
-                    />
-                    <button
-                      type="button"
-                      disabled={fields.length <= 1}
-                      onClick={() => remove(index)}
-                      className="btn btn-sm btn-square btn-ghost text-error hover:bg-error/10 shrink-0"
-                      title="Remove task"
-                    >
-                      <LuTrash2 className="size-4" />
-                    </button>
-                  </div>
-                  {errors?.tasks?.[index]?.task && (
-                    <p className="text-error text-[11px] pl-7">
-                      {errors.tasks[index].task.message}
-                    </p>
-                  )}
-                </div>
-              ))}
             </div>
           </div>
 

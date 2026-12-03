@@ -7,7 +7,10 @@ import { MoonLoader } from "react-spinners";
 import { LuCheck, LuCircleX, LuLayoutDashboard, LuMessageSquare } from "react-icons/lu";
 
 export default function DealPaymentSuccessPage() {
-  const { dealId } = useParams();
+  const params = useParams();
+  const dealId = String(params?.dealId || "")
+    .replace(/^(\{\{1\}\}|%7B%7B1%7D%7D)/i, "")
+    .trim();
   const searchParams = useSearchParams();
   const router = useRouter();
 

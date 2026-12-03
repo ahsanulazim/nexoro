@@ -129,3 +129,8 @@
 .blog-content a {
   @apply text-blue-600 underline;
 }
+
+/* Hide floating reCAPTCHA badge (disclosure notice is shown inside ContactForm per Google ToS) */
+.grecaptcha-badge {
+  visibility: hidden;
+}

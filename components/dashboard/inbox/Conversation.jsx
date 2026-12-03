@@ -25,10 +25,13 @@ import {
   LuShieldCheck,
   LuCreditCard,
   LuExternalLink,
+  LuLayoutTemplate,
 } from "react-icons/lu";
+import { FaWhatsapp } from "react-icons/fa6";
 import { toast } from "react-toastify";
 import CRMPanel from "./CRMPanel";
 import CannedResponsesModal from "./CannedResponsesModal";
+import WhatsAppTemplateModal from "./WhatsAppTemplateModal";
 import BlockUserModal from "./BlockUserModal";
 import FollowUpModal from "./FollowUpModal";
 import { toggleFollowUpConversation } from "@/api/fetchConversation";
@@ -277,6 +280,14 @@ const TimelineItemView = memo(function TimelineItemView({
                     />
                   )}
 
+                  {/* WhatsApp Template Message Indicator */}
+                  {msg.isTemplate && (
+                    <div className="flex items-center gap-1 mb-1 text-[10px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400">
+                      <FaWhatsapp className="size-3 shrink-0" />
+                      <span>WhatsApp Template{msg.templateName ? ` • ${msg.templateName}` : ""}</span>
+                    </div>
+                  )}
+
                   {/* Text with clickable URLs */}
                   {msg.text && renderFormattedMessageText(msg.text, isMe)}
 
@@ -429,6 +440,7 @@ const Conversation = ({ currentRoom }) => {
   const chatBottomRef = useRef(null);
   const chatContentRef = useRef(null);
   const cannedRef = useRef(null);
+  const whatsappTemplateRef = useRef(null);
   const fileInputRef = useRef(null);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState(null);
@@ -775,12 +787,20 @@ const Conversation = ({ currentRoom }) => {
       }
     };
 
-    const handleDeliveryFailed = ({ roomId, message }) => {
+    const handleDeliveryFailed = ({ roomId, message, code }) => {
       if (
         roomId === currentRoom ||
         cleanRoomId(roomId) === cleanRoomId(currentRoom)
       ) {
-        toast.error(message || "Message delivery to external channel failed.");
+        if (code === "OUTSIDE_ALLOWED_WINDOW") {
+          toast.warning(
+            "WhatsApp 24-hr response window expired! Please send an approved Template Message instead.",
+            { autoClose: 6000 }
+          );
+          whatsappTemplateRef.current?.showModal();
+        } else {
+          toast.error(message || "Message delivery to external channel failed.");
+        }
         setMessages((prev) => {
           const lastPendingIdx = [...prev]
             .reverse()
@@ -1259,9 +1279,17 @@ const Conversation = ({ currentRoom }) => {
             : m,
         ),
       );
-      toast.error(
-        err.response?.data?.message || "Failed to send message. Please retry.",
-      );
+      if (err.response?.data?.code === "OUTSIDE_ALLOWED_WINDOW") {
+        toast.warning(
+          "WhatsApp 24-hr response window expired! Please send an approved Template Message instead.",
+          { autoClose: 6000 }
+        );
+        whatsappTemplateRef.current?.showModal();
+      } else {
+        toast.error(
+          err.response?.data?.message || "Failed to send message. Please retry.",
+        );
+      }
       // Draft text & attachments preserved on failure
     } finally {
       setIsSubmitting(false);
@@ -1444,6 +1472,27 @@ const Conversation = ({ currentRoom }) => {
           />
         )}
 
+        {/* WhatsApp Templates Modal for staff */}
+        {(role === "admin" || role === "member") && (
+          <WhatsAppTemplateModal
+            ref={whatsappTemplateRef}
+            roomId={currentRoom}
+            recipientId={
+              currentConversation?.customer?.phone ||
+              currentConversation?.customer?.bsuid ||
+              currentConversation?.platformId ||
+              (currentRoom?.startsWith("wa_") ? currentRoom.replace(/^wa_/, "") : null)
+            }
+            customerName={currentConversation?.customer?.userName}
+            onTemplateSent={(newMsg) => {
+              if (newMsg) {
+                setMessages((prev) => [...prev, newMsg]);
+              }
+              queryClient.invalidateQueries(["sidebarConversations"]);
+            }}
+          />
+        )}
+
         {/* Input Area */}
         {!isConversationDeleted && (
           <div
@@ -1454,14 +1503,24 @@ const Conversation = ({ currentRoom }) => {
           >
             {/* WhatsApp 24-Hour Policy Window Notice */}
             {isWhatsAppSessionExpired && (
-              <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs">
-                <LuCircleAlert className="size-4 shrink-0 text-amber-500" />
-                <span className="flex-1 leading-snug">
-                  <strong>WhatsApp 24-hour response window expired:</strong>{" "}
-                  Meta policy requires customers to message first before you can
-                  send free-form replies. Messages sent now may fail without
-                  pre-approved templates.
-                </span>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs shadow-sm">
+                <div className="flex items-center gap-2.5 flex-1">
+                  <LuCircleAlert className="size-4 shrink-0 text-amber-500" />
+                  <span className="leading-snug">
+                    <strong>WhatsApp 24-hour response window expired:</strong>{" "}
+                    Meta policy requires pre-approved template messages to re-open customer care window.
+                  </span>
+                </div>
+                {(role === "admin" || role === "member") && (
+                  <button
+                    type="button"
+                    onClick={() => whatsappTemplateRef.current?.showModal()}
+                    className="btn btn-warning btn-xs shrink-0 flex items-center gap-1.5 font-bold shadow-sm hover:scale-[1.02] transition-transform"
+                  >
+                    <FaWhatsapp className="size-3.5" />
+                    <span>Send Template</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -1549,6 +1608,18 @@ const Conversation = ({ currentRoom }) => {
                     title="Quick Canned Replies (or type / in chat)"
                   >
                     <LuZap />
+                  </button>
+                )}
+
+                {/* WhatsApp Message Templates Button (for WhatsApp chats) */}
+                {activePlatform === "whatsapp" && (role === "admin" || role === "member") && (
+                  <button
+                    type="button"
+                    onClick={() => whatsappTemplateRef.current?.showModal()}
+                    className="btn btn-circle btn-ghost btn-sm text-emerald-500 hover:bg-emerald-500/10 text-lg shrink-0"
+                    title="Send WhatsApp Template Message"
+                  >
+                    <LuLayoutTemplate className="size-4" />
                   </button>
                 )}
 
