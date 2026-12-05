@@ -52,7 +52,7 @@ const BlogCard = ({ blog }) => {
           >
             <h2 className="card-title line-clamp-2">{blog.title}</h2>
           </Link>
-          <p className="flex gap-2 text-xs">
+          <p className="flex gap-2 text-xs flex-wrap">
             <span className="opacity-50">
               {new Date(blog.added).toLocaleString("en-BD", {
                 timeZone: "Asia/Dhaka",
