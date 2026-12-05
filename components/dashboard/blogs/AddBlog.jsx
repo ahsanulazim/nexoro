@@ -251,7 +251,9 @@ const AddBlog = () => {
             {errors.image && (
               <p className="text-red-600">{errors.image.message}</p>
             )}
-            <label className="label">Max size 2MB</label>
+            <label className="label">
+              Max size 2MB | Recommended Size: 1920X1080px
+            </label>
           </div>
         </div>
       </form>

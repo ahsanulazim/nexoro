@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { deleteBlog } from "@/api/fetchBlogs";
 import Link from "next/link";
+import Image from "next/image";
 
 const BlogCard = ({ blog }) => {
   const queryClient = useQueryClient();
@@ -28,32 +29,50 @@ const BlogCard = ({ blog }) => {
   });
 
   return (
-    <div className="card md:flex-row bg-base-100 overflow-hidden">
-      <Link
-        href={`/dashboard/blogs/${blog.slug}`}
-        className="w-full md:max-w-52 shrink-0"
-      >
-        <img
-          className="object-cover aspect-square"
-          src={blog.image}
-          alt={blog.title}
-        />
+    <div className="card bg-base-100 overflow-hidden">
+      <Link href={`/dashboard/blogs/${blog.slug}`} className="">
+        <figure className="relative">
+          <div className="badge badge-success badge-sm absolute top-2 right-2">
+            {blog.category.category}
+          </div>
+          <Image
+            width={1920}
+            height={1080}
+            className="aspect-video w-full"
+            src={blog.image}
+            alt={blog.title}
+          />
+        </figure>
       </Link>
       <div className="card-body">
-        <Link href={`/dashboard/blogs/${blog.slug}`} className="card-body p-0">
-          <div className="badge badge-success">{blog.category.category}</div>
-          <div className="flex max-xs:flex-col xs:gap-2 xs:items-end">
-            <h2 className="card-title text-xl line-clamp-1">{blog.title}</h2>
-            <p className="whitespace-nowrap">
-              by{" "}
-              <span className="link link-hover link-info">{blog.author}</span>
+        <div>
+          <Link
+            href={`/dashboard/blogs/${blog.slug}`}
+            className="card-body p-0 mt-1"
+          >
+            <h2 className="card-title line-clamp-2">{blog.title}</h2>
+          </Link>
+          <p className="flex gap-2 text-xs">
+            <span className="opacity-50">
+              {new Date(blog.added).toLocaleString("en-BD", {
+                timeZone: "Asia/Dhaka",
+                dateStyle: "medium",
+              })}
+            </span>
+            •<span className="link link-hover link-info">{blog.author}</span>
+          </p>
+          <Link
+            href={`/dashboard/blogs/${blog.slug}`}
+            className="card-body p-0 mt-3"
+          >
+            <p className="line-clamp-2 text-sm opacity-80">
+              {blog.description}
             </p>
-          </div>
-          <p className="line-clamp-2">{blog.description}</p>
-        </Link>
+          </Link>
+        </div>
         <div>
           <button
-            className="btn btn-error"
+            className="btn btn-sm btn-error"
             onClick={() =>
               mutation.mutate({ id: blog._id, public_id: blog.public_id })
             }
@@ -68,14 +87,6 @@ const BlogCard = ({ blog }) => {
                 <LuTrash2 /> Delete
               </>
             )}
-          </button>
-          <button className="btn btn-ghost btn-info" disabled>
-            <LuCalendar />
-            {new Date(blog.added).toLocaleString("en-BD", {
-              timeZone: "Asia/Dhaka",
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
           </button>
         </div>
       </div>

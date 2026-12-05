@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import BlogCard from "./BlogCard";
 import { fetchBlogs } from "@/api/fetchBlogs";
 import { useRouter, useSearchParams } from "next/navigation";
+import AllBlogSkeleton from "@/components/blog/AllBlogSkeleton";
 
 const AllBlogs = () => {
   const router = useRouter();
@@ -22,11 +23,19 @@ const AllBlogs = () => {
     <>
       <div className="bg-base-300 p-5 rounded-xl flex flex-col gap-5">
         {isLoading ? (
-          <p>Loading...</p>
+          <div className="grid grid-cols-4 gap-5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <AllBlogSkeleton key={i} />
+            ))}
+          </div>
         ) : !data.blogs || data.blogs.length === 0 ? (
           <p className="text-center">No Blogs has been posted yet</p>
         ) : (
-          data.blogs.map((blog) => <BlogCard key={blog._id} blog={blog} />)
+          <div className="grid grid-cols-4 gap-5">
+            {data.blogs.map((blog) => (
+              <BlogCard key={blog._id} blog={blog} />
+            ))}
+          </div>
         )}
       </div>
 
