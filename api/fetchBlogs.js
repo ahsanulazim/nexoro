@@ -1,44 +1,77 @@
+import api from "@/axios/axiosInstance";
+
+const getErrorMessage = (error, fallback) =>
+  error?.response?.data?.message || error?.message || fallback;
+
 export const postBlog = async (blogData) => {
-  const blogInfo = new FormData();
-  blogInfo.append("author", blogData.author);
-  blogInfo.append("title", blogData.blogTitle);
-  blogInfo.append("description", blogData.blogDescription);
-  blogInfo.append("content", blogData.content);
-  blogInfo.append("category", blogData.category);
-  blogInfo.append("visibility", blogData.visibility);
-  blogInfo.append("folder", "blogs");
-  blogInfo.append("image", blogData.image[0]);
+  try {
+    const blogInfo = new FormData();
+    blogInfo.append("author", blogData.author || "");
+    blogInfo.append("title", blogData.blogTitle);
+    if (blogData.slug?.trim()) {
+      blogInfo.append("slug", blogData.slug.trim());
+    }
+    blogInfo.append("description", blogData.blogDescription);
+    blogInfo.append("content", (blogData.content || "").replace(/&nbsp;/g, " "));
+    blogInfo.append("category", blogData.category);
+    blogInfo.append("visibility", String(blogData.visibility));
+    blogInfo.append("folder", "blogs");
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/blogs`, {
-    method: "POST",
-    body: blogInfo,
-  });
+    const file =
+      typeof File !== "undefined" && blogData.image instanceof File
+        ? blogData.image
+        : blogData.image?.[0];
+    if (typeof File !== "undefined" && file instanceof File) {
+      blogInfo.append("image", file);
+    }
 
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to Post Blog");
+    const res = await api.post("/blogs", blogInfo, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to post blog"));
   }
-  return data;
 };
 
-export const fetchBlogs = async ({ queryKey }) => {
-  const [_key, page] = queryKey;
+export const fetchDashboardBlogs = async ({ queryKey }) => {
+  try {
+    const [_key, params = {}] = queryKey;
+    const {
+      page = 1,
+      limit = 8,
+      search = "",
+      category = "",
+      visibility = "all",
+    } = typeof params === "number" ? { page: params } : params;
 
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_BASE}/blogs/allBlogs?page=${page}&limit=6`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await api.get("/blogs/dashboard", {
+      params: {
+        page,
+        limit,
+        search: search || undefined,
+        category: category || undefined,
+        visibility: visibility || "all",
       },
-    },
-  );
-
-  if (!res.ok) {
-    throw new Error("Failed to Get Blogs");
+    });
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to fetch blogs"));
   }
+};
 
-  return res.json();
+// Backward-compatible alias for dashboard callers
+export const fetchBlogs = fetchDashboardBlogs;
+
+export const fetchDashboardBlog = async (slug) => {
+  try {
+    const res = await api.get(`/blogs/dashboard/${encodeURIComponent(slug)}`);
+    return res.data;
+  } catch (error) {
+    const err = new Error(getErrorMessage(error, "Failed to load blog"));
+    err.status = error?.response?.status;
+    throw err;
+  }
 };
 
 export const fetchLatestBlogs = async () => {
@@ -53,7 +86,7 @@ export const fetchLatestBlogs = async () => {
   );
 
   if (!res.ok) {
-    throw new Error("Failed to Get Latest Blogs");
+    throw new Error("Failed to get latest blogs");
   }
 
   return res.json();
@@ -73,46 +106,69 @@ export const fetchBlogsFrontend = async ({ queryKey }) => {
   );
 
   if (!res.ok) {
-    throw new Error("Failed to Get Blogs");
+    throw new Error("Failed to get blogs");
   }
 
   return res.json();
 };
 
-export const deleteBlog = async ({ id, public_id }) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/blogs/${id}`, {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ public_id }),
-  });
-  if (!res.ok) {
-    throw new Error("Failed to Delete Blog");
+export const deleteBlog = async (arg) => {
+  const id = typeof arg === "string" ? arg : arg?.id;
+  try {
+    const res = await api.delete(`/blogs/${id}`);
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to delete blog"));
   }
-  return res.json();
+};
+
+export const toggleBlogVisibility = async ({ id, visibility }) => {
+  try {
+    const res = await api.patch(`/blogs/${id}/visibility`, { visibility });
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to update visibility"));
+  }
 };
 
 export const updateBlog = async (id, blogData) => {
-  const blogInfo = new FormData();
-  blogInfo.append("author", blogData.author);
-  blogInfo.append("title", blogData.blogTitle);
-  blogInfo.append("slug", blogData.slug);
-  blogInfo.append("description", blogData.blogDescription);
-  blogInfo.append("content", blogData.content.replace(/&nbsp;/g, " "));
-  blogInfo.append("category", blogData.category);
-  blogInfo.append("visibility", blogData.visibility);
-  blogInfo.append("folder", "blogs");
-  if (blogData.image) {
-    blogInfo.append("image", blogData.image[0]);
-  }
+  try {
+    const blogInfo = new FormData();
+    blogInfo.append("author", blogData.author || "");
+    blogInfo.append("title", blogData.blogTitle);
+    blogInfo.append("slug", blogData.slug);
+    blogInfo.append("description", blogData.blogDescription);
+    blogInfo.append("content", (blogData.content || "").replace(/&nbsp;/g, " "));
+    blogInfo.append("category", blogData.category);
+    blogInfo.append("visibility", String(blogData.visibility));
+    blogInfo.append("folder", "blogs");
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/blogs/${id}`, {
-    method: "PUT",
-    body: blogInfo,
-  });
+    const file =
+      typeof File !== "undefined" && blogData.image instanceof File
+        ? blogData.image
+        : blogData.image?.[0];
+    if (typeof File !== "undefined" && file instanceof File) {
+      blogInfo.append("image", file);
+    }
 
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to Update Blog");
+    const res = await api.put(`/blogs/${id}`, blogInfo, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to update blog"));
   }
-  return data;
+};
+
+export const uploadBlogInlineImage = async (file) => {
+  try {
+    const formData = new FormData();
+    formData.append("image", file);
+    const res = await api.post("/blogs/upload-image", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to upload inline image"));
+  }
 };

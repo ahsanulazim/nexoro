@@ -1,11 +1,16 @@
+import { Suspense } from "react";
 import AllBlogs from "@/components/blog/AllBlogs";
+import AllBlogSkeleton from "@/components/blog/AllBlogSkeleton";
 import GradText from "@/components/ui/GradText";
 import TitleBanner from "@/components/ui/TitleBanner";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
+const ArticlesFallback = () => (
+  <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+    {Array.from({ length: 8 }).map((_, i) => (
+      <AllBlogSkeleton key={i} />
+    ))}
+  </div>
+);
 
 const Articles = () => {
   return (
@@ -21,7 +26,9 @@ const Articles = () => {
           </p>
         </div>
         <section>
-          <AllBlogs />
+          <Suspense fallback={<ArticlesFallback />}>
+            <AllBlogs />
+          </Suspense>
         </section>
       </div>
     </main>

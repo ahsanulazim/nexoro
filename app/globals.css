@@ -114,12 +114,32 @@
   @apply text-2xl font-semibold mb-4;
 }
 
+.blog-content h3 {
+  @apply text-xl font-semibold mb-3;
+}
+
+.blog-content blockquote {
+  @apply border-l-4 border-main pl-4 italic opacity-85 my-4;
+}
+
+.blog-content pre {
+  @apply bg-base-100 p-4 rounded-lg overflow-x-auto my-4 text-sm font-mono;
+}
+
+.blog-content code {
+  @apply bg-base-100 px-1.5 py-0.5 rounded text-sm font-mono;
+}
+
+.blog-content pre code {
+  @apply bg-transparent p-0;
+}
+
 .blog-content ul {
   @apply list-disc list-inside mb-4;
 }
 
 .blog-content img {
-  @apply rounded-lg;
+  @apply rounded-lg my-4 max-w-full h-auto;
 }
 
 .blog-content ol {

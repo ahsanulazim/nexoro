@@ -1,17 +1,33 @@
-export const createCategory = async (catData) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/category`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(catData),
-  });
+import api from "@/axios/axiosInstance";
 
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || "Failed to Create Category");
+const getErrorMessage = (error, fallback) =>
+  error?.response?.data?.message || error?.message || fallback;
+
+export const createCategory = async (catData) => {
+  try {
+    const res = await api.post("/category", catData);
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to create category"));
   }
-  return data;
+};
+
+export const updateCategory = async ({ id, data }) => {
+  try {
+    const res = await api.put(`/category/${id}`, data);
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to update category"));
+  }
+};
+
+export const deleteCategory = async (id) => {
+  try {
+    const res = await api.delete(`/category/${id}`);
+    return res.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Failed to delete category"));
+  }
 };
 
 export const fetchCategories = async () => {
@@ -26,7 +42,7 @@ export const fetchCategories = async () => {
   );
 
   if (!res.ok) {
-    throw new Error("Failed to Get Categories");
+    throw new Error("Failed to get categories");
   }
 
   return res.json();

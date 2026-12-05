@@ -1,29 +1,39 @@
+import { Suspense } from "react";
 import AllBlogs from "@/components/dashboard/blogs/AllBlogs";
+import AllBlogSkeleton from "@/components/blog/AllBlogSkeleton";
 import DashBread from "@/components/dashboard/DashBread";
 import Link from "next/link";
 import { LuPlus } from "react-icons/lu";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
+const BlogsFallback = () => (
+  <div className="bg-base-200 border border-base-300 p-5 rounded-xl">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <AllBlogSkeleton key={i} />
+      ))}
+    </div>
+  </div>
+);
 
 const Blogs = () => {
   return (
     <main className="flex flex-col gap-4">
-      <section className="">
+      <section>
         <DashBread title="Blogs" />
         <div className="flex items-center justify-between gap-5">
           <h1 className="text-4xl font-semibold">Blogs</h1>
-          <Link href="/dashboard/blogs/add-blog">
-            <button className="btn btn-primary btn-nexoro-primary">
-              <LuPlus /> Post Blog
-            </button>
+          <Link
+            href="/dashboard/blogs/add-blog"
+            className="btn btn-primary btn-nexoro-primary"
+          >
+            <LuPlus /> Post Blog
           </Link>
         </div>
       </section>
       <section>
-        <AllBlogs />
+        <Suspense fallback={<BlogsFallback />}>
+          <AllBlogs />
+        </Suspense>
       </section>
     </main>
   );
