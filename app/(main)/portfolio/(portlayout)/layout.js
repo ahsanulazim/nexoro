@@ -1,32 +1,52 @@
-import PortFilter from "@/components/portfolio/PortFilter";
+import { Suspense } from "react";
 import PortfolioCategory from "@/components/portfolio/PortfolioCategory";
+import JsonLd from "@/components/seo/JsonLd";
 import GradText from "@/components/ui/GradText";
 import TitleBanner from "@/components/ui/TitleBanner";
-import { LuSlidersHorizontal } from "react-icons/lu";
+import { getBreadcrumbSchema } from "@/lib/seo";
+import { getPortfolioCategoriesServer } from "@/lib/serverApi";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
+const PortfolioListLayout = async ({ children }) => {
+  const initialCategories = await getPortfolioCategoriesServer();
 
-const layout = ({ children }) => {
   return (
     <main>
+      <JsonLd
+        data={getBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Portfolio", path: "/portfolio" },
+        ])}
+      />
       <TitleBanner>Portfolio</TitleBanner>
       <div className="max-w-[1426px] mx-auto px-5 py-10 sm:py-20">
-        <div className="mb-10 flex flex-col gap-5">
-          <h2 className="text-3xl lg:text-5xl font-semibold text-center">
-            Nexoro Solutions <GradText>Portfolio</GradText>
+        <div className="mb-8 sm:mb-10 flex flex-col gap-3 items-center text-center">
+          <h2 className="text-3xl lg:text-5xl font-semibold">
+            Nexoro Solution <GradText>Portfolio</GradText>
           </h2>
-          <PortFilter>
-            <label htmlFor="filter" className="btn btn-success lg:hidden">
-              <LuSlidersHorizontal /> Filter
-            </label>
-          </PortFilter>
+          <p className="text-base-content/75 max-w-2xl">
+            Explore our featured branding, digital marketing, creative design,
+            and web development projects crafted to drive measurable growth.
+          </p>
         </div>
-        <section>
-          <div className="grid lg:grid-cols-4 gap-5 items-start">
-            <PortfolioCategory className="col-span-1 rounded-box w-full sticky top-32 max-lg:hidden" />
+
+        {/* Mobile / Tablet quick category pills */}
+        <div className="lg:hidden mb-6">
+          <Suspense fallback={null}>
+            <PortfolioCategory
+              initialCategories={initialCategories}
+              variant="pills"
+            />
+          </Suspense>
+        </div>
+
+        <section aria-label="Portfolio showcase">
+          <div className="grid lg:grid-cols-4 gap-6 items-start">
+            <Suspense fallback={null}>
+              <PortfolioCategory
+                initialCategories={initialCategories}
+                className="col-span-1 w-full sticky top-28 max-lg:hidden"
+              />
+            </Suspense>
             <div className="lg:col-span-3 w-full">{children}</div>
           </div>
         </section>
@@ -35,4 +55,4 @@ const layout = ({ children }) => {
   );
 };
 
-export default layout;
+export default PortfolioListLayout;

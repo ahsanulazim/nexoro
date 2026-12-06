@@ -1,8 +1,10 @@
 import EditBlog from "@/components/dashboard/blogs/EditBlog";
 import DashBread from "@/components/dashboard/DashBread";
+import { decodeRouteParam } from "@/lib/articleUtils";
 
 const Blog = async ({ params }) => {
   const { blog } = await params;
+  const decodedSlug = decodeRouteParam(blog);
 
   return (
     <main className="flex flex-col gap-4">
@@ -13,7 +15,7 @@ const Blog = async ({ params }) => {
         </div>
       </section>
       <section>
-        <EditBlog slug={blog} />
+        <EditBlog slug={decodedSlug} />
       </section>
     </main>
   );

@@ -4,7 +4,7 @@ import "react-multi-carousel/lib/styles.css";
 import { useAnimation, useInView, motion } from "motion/react";
 import GradText from "../ui/GradText";
 import { useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { portfolioCarousel } from "@/api/fetchPortfolios";
 import PortCarousel from "../PortCarousel";
 import PortSkeleton from "../skeleton/PortSkeleton";
@@ -14,7 +14,7 @@ const portVariant = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
-const Works = () => {
+const Works = ({ initialPortfolios = null }) => {
   const workRef = useRef();
   const inView = useInView(workRef, {
     once: true,
@@ -24,33 +24,32 @@ const Works = () => {
   const portControls = useAnimation();
 
   useEffect(() => {
-    async function sequence() {
-      if (inView) {
-        await portControls.start("visible");
-      }
+    if (inView) {
+      portControls.start("visible");
     }
-    sequence();
   }, [inView, portControls]);
 
-  //fetch portfolio data and map through it to show in carousel
   const { data: portfolios, isLoading } = useQuery({
     queryKey: ["portfolios"],
     queryFn: portfolioCarousel,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
+    initialData: initialPortfolios || undefined,
   });
+
+  const carouselItems = portfolios?.carouselPortfolios || [];
 
   return (
     <section ref={workRef}>
       <div className="max-w-[1426px] max-lg:py-10 px-5 py-20 mx-auto">
         <div className="max-w-4xl mx-auto mb-10">
-          <motion.h1
+          <motion.h2
             variants={portVariant}
             initial="hidden"
             animate={portControls}
             className="text-center text-3xl sm:text-4xl md:text-5xl font-semibold text-balance"
           >
             Our <GradText>Best Works</GradText>
-          </motion.h1>
+          </motion.h2>
         </div>
         <Carousel
           additionalTransfrom={0}
@@ -105,15 +104,15 @@ const Works = () => {
         >
           {isLoading ? (
             Array.from({ length: 6 }).map((_, i) => <PortSkeleton key={i} />)
-          ) : portfolios.carouselPortfolios.length > 0 ? (
-            portfolios.carouselPortfolios.map((port) => (
+          ) : carouselItems.length > 0 ? (
+            carouselItems.map((port) => (
               <PortCarousel key={port._id} port={port} />
             ))
           ) : (
             <div className="min-h-96 bg-base-300 p-5 rounded-2xl flex items-center justify-center">
-              <h2 className="text-lg text-center">
+              <p className="text-lg text-center">
                 Our Best Works will be showcased here
-              </h2>
+              </p>
             </div>
           )}
         </Carousel>

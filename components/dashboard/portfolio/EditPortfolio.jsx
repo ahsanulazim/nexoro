@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { LuArrowLeft, LuPlus } from "react-icons/lu";
 import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { fetchServices } from "@/api/fetchServices";
@@ -33,6 +34,8 @@ const EditPortfolio = ({ work }) => {
     mutationFn: ({ id, portfolioData }) => updatePortfolio(id, portfolioData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["portfolios"] });
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-portfolio"] });
       toast.success("Portfolio Updated successfully");
     },
     onError: (error) => {

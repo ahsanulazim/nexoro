@@ -1,18 +1,33 @@
 import CompanyDetails from "@/components/about/CompanyDetails";
 import PartnerShip from "@/components/about/PartnerShip";
+import JsonLd from "@/components/seo/JsonLd";
 import TitleBanner from "@/components/ui/TitleBanner";
+import { buildPageMetadata, getBreadcrumbSchema } from "@/lib/seo";
+import { getClientsServer } from "@/lib/serverApi";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
+export const metadata = buildPageMetadata({
+  title: "About Us",
+  description:
+    "Learn about Nexoro Solution — a creative digital marketing, branding, graphic design, and web development agency driving measurable business growth.",
+  path: "/about-us",
+  image: "/assets/nexoro-team.jpg",
+  imageAlt: "Nexoro Solution Creative & Marketing Team",
+});
 
-const About = () => {
+const About = async () => {
+  const clients = await getClientsServer();
+
   return (
     <main>
+      <JsonLd
+        data={getBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "About Us", path: "/about-us" },
+        ])}
+      />
       <TitleBanner>About Us</TitleBanner>
       <CompanyDetails />
-      <PartnerShip />
+      <PartnerShip initialClients={clients} />
     </main>
   );
 };

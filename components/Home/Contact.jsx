@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import ContactForm from "../ui/ContactForm";
 import { useEffect, useRef } from "react";
 import { useAnimation, useInView, motion } from "motion/react";
@@ -11,7 +12,7 @@ const contactVariant = {
 
 const formVariant = {
   hidden: { opacity: 0, y: 50 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.5, ease: "easeOut" } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
 const Contact = () => {
@@ -38,10 +39,13 @@ const Contact = () => {
             animate={contactControls}
             className="lg:col-span-6"
           >
-            <img
-              className="rounded-2xl"
+            <Image
+              width={1080}
+              height={1350}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="rounded-2xl w-full h-auto"
               src="/assets/Web-Image.jpeg"
-              alt="building"
+              alt="Contact Nexoro Solution digital marketing and creative agency"
             />
           </motion.div>
           <motion.div

@@ -3,31 +3,32 @@ import { LuBriefcaseBusiness, LuBuilding } from "react-icons/lu";
 
 const TeamCard = ({ member }) => {
   return (
-    <div className="hover-3d">
+    <article className="hover-3d">
       <div className="card bg-base-300 shadow-sm">
         <figure>
           <Image
-            width={600}
-            height={600}
-            className="w-full"
+            width={400}
+            height={400}
+            sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            className="w-full h-auto"
             src={member.profilePic}
-            alt={member.memberName}
+            alt={`${member.memberName} — ${member.role || "Team Member"} at Nexoro Solution`}
           />
         </figure>
         <div className="card-body">
-          <h2 className="card-title text-lg">{member.memberName}</h2>
+          <h3 className="card-title text-lg">{member.memberName}</h3>
           <div>
             <p className="flex items-center gap-2">
-              <LuBriefcaseBusiness /> {member.role}
+              <LuBriefcaseBusiness aria-hidden="true" /> {member.role}
             </p>
             <p className="flex items-center gap-2">
-              <LuBuilding />
+              <LuBuilding aria-hidden="true" />
               Nexoro Solution
             </p>
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

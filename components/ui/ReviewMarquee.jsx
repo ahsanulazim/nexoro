@@ -5,14 +5,14 @@ import ReviewCard from "./ReviewCard";
 import { useQuery } from "@tanstack/react-query";
 import { fetchReview } from "@/api/fetchReview";
 
-const ReviewMarquee = ({ direction }) => {
-  const {
-    data: reviews,
-    isLoading,
-    isError,
-  } = useQuery({
+const ReviewMarquee = ({ direction, initialReviews = [] }) => {
+  const { data: reviews } = useQuery({
     queryKey: ["reviews"],
     queryFn: fetchReview,
+    initialData:
+      Array.isArray(initialReviews) && initialReviews.length > 0
+        ? initialReviews
+        : undefined,
   });
 
   return (
@@ -22,11 +22,11 @@ const ReviewMarquee = ({ direction }) => {
       autoFill={true}
       direction={direction}
     >
-      {reviews?.map((review) => (
+      {reviews?.map((review, index) => (
         <ReviewCard
           controller={false}
           className="bg-base-100 max-xs:w-2xs w-sm mr-4 min-h-44"
-          key={review.clientName}
+          key={review._id || `${review.clientName}-${index}`}
           review={review}
         />
       ))}

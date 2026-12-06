@@ -5,23 +5,45 @@ import Portfolio from "@/components/Home/Portfolio";
 import Review from "@/components/Home/Review";
 import Teams from "@/components/Home/Teams";
 import Works from "@/components/Home/Works";
+import {
+  buildPageMetadata,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+} from "@/lib/seo";
+import {
+  getCarouselPortfoliosServer,
+  getClientsServer,
+  getReviewsServer,
+  getServicesServer,
+  getTeamServer,
+} from "@/lib/serverApi";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
+export const metadata = buildPageMetadata({
+  description: SITE_DESCRIPTION,
+  path: "/",
+  imageAlt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+});
 
-export default function page() {
+export default async function HomePage() {
+  const [services, clients, carouselPortfolios, team, reviews] =
+    await Promise.all([
+      getServicesServer(),
+      getClientsServer(),
+      getCarouselPortfoliosServer(),
+      getTeamServer(),
+      getReviewsServer(),
+    ]);
+
   return (
     <main>
-      <HeroTwo />
-      <ClientLogo />
-      {/* <Services /> */}
-      <Portfolio />
-      <Works />
-      <Teams />
+      <HeroTwo initialServices={services} />
+      <ClientLogo initialClients={clients} />
+      <Portfolio initialServices={services} />
+      <Works initialPortfolios={carouselPortfolios} />
+      <Teams initialTeam={team} />
       <Contact />
-      <Review />
+      <Review initialReviews={reviews} />
     </main>
   );
 }

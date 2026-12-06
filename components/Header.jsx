@@ -17,7 +17,7 @@ export default function Header({ children }) {
     },
     {
       title: "Services",
-      link: "/#services",
+      link: "/services",
     },
     {
       title: "Pricing",
@@ -31,27 +31,31 @@ export default function Header({ children }) {
       title: "Portfolio",
       link: "/portfolio",
     },
+    {
+      title: "About Us",
+      link: "/about-us",
+    },
   ];
 
   return (
     <div className="drawer drawer-end">
       <input id="my-drawer-2" type="checkbox" className="drawer-toggle" />
       <div className="drawer-content flex flex-col">
-        {/* Navbar */}
         <Navbar />
-        {/* Page content here */}
         {children}
         <Footer />
       </div>
       <div className="drawer-side z-50">
         <label
           htmlFor="my-drawer-2"
-          aria-label="close sidebar"
+          aria-label="Close navigation menu"
           className="drawer-overlay"
         ></label>
-        <div className="flex flex-col bg-base-200 min-h-full w-80 p-4">
+        <nav
+          aria-label="Mobile navigation"
+          className="flex flex-col bg-base-200 min-h-full w-80 p-4"
+        >
           <ul className="menu p-0 w-full grow">
-            {/* Sidebar content here */}
             {navItem.map((item) => (
               <DrawerNav key={item.title} link={item.link}>
                 {item.title}
@@ -59,19 +63,21 @@ export default function Header({ children }) {
             ))}
           </ul>
           {isLoggedIn ? (
-            <Link href="/dashboard">
-              <button className="btn btn-primary bg-main border-main hover:bg-main-dark hover:border-main-dark w-full rounded-md shadow-none font-bold">
-                Go to Dashboard
-              </button>
+            <Link
+              href="/dashboard"
+              className="btn btn-primary bg-main border-main hover:bg-main-dark hover:border-main-dark w-full rounded-md shadow-none font-bold"
+            >
+              Go to Dashboard
             </Link>
           ) : (
-            <Link href="/login">
-              <button className="btn btn-primary bg-main border-main hover:bg-main-dark hover:border-main-dark w-full rounded-md shadow-none font-bold">
-                Login
-              </button>
+            <Link
+              href="/login"
+              className="btn btn-primary bg-main border-main hover:bg-main-dark hover:border-main-dark w-full rounded-md shadow-none font-bold"
+            >
+              Login
             </Link>
           )}
-        </div>
+        </nav>
       </div>
     </div>
   );

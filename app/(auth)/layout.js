@@ -1,19 +1,27 @@
+import Image from "next/image";
 import Link from "next/link";
+import { NOINDEX_ROBOTS } from "@/lib/seo";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
+export const metadata = {
+  title: {
+    default: "Account",
+    template: "%s | Nexoro Solution",
+  },
+  robots: NOINDEX_ROBOTS,
+};
 
-const layout = ({ children }) => {
+const AuthLayout = ({ children }) => {
   return (
     <main>
       <div className="p-5 sm:p-10">
-        <Link href="/">
-          <img
-            className="w-full max-w-36"
+        <Link href="/" className="inline-block">
+          <Image
+            width={144}
+            height={52}
+            className="w-full max-w-36 h-auto"
             src="/assets/nexoro_logo.png"
-            alt="Nexoro Logo"
+            alt="Nexoro Solution Logo"
+            preload
           />
         </Link>
       </div>
@@ -22,4 +30,4 @@ const layout = ({ children }) => {
   );
 };
 
-export default layout;
+export default AuthLayout;

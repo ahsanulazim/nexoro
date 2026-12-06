@@ -1,40 +1,14 @@
-"use client";
-import DashDrawer from "@/components/dashboard/DashDrawer";
-import RouteGuard from "@/components/dashboard/permissions/RouteGuard";
-import Loader from "@/components/ui/Loader";
-import { useAuth } from "@/context/AuthProvider";
-import { DashThemeProvider } from "@/context/DashThemeProvider";
-import { WhatsAppCallProvider } from "@/context/WhatsAppCallContext";
-import WhatsAppCallModal from "@/components/dashboard/inbox/WhatsAppCallModal";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+import { NOINDEX_ROBOTS } from "@/lib/seo";
+
+export const metadata = {
+  title: {
+    default: "Dashboard",
+    template: "%s | Dashboard | Nexoro Solution",
+  },
+  robots: NOINDEX_ROBOTS,
+};
 
 export default function Layout({ children }) {
-  const { currentUser, isLoading } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (isLoading) return;
-
-    if (!currentUser?.success) {
-      router.push("/login");
-    } else if (!currentUser?.user?.emailVerified) {
-      router.push("/verify-email");
-    }
-  }, [currentUser, isLoading, router]);
-
-  if (isLoading || !currentUser?.success) {
-    return <Loader />;
-  }
-
-  return (
-    <DashThemeProvider>
-      <WhatsAppCallProvider>
-        <DashDrawer>
-          <RouteGuard>{children}</RouteGuard>
-        </DashDrawer>
-        <WhatsAppCallModal />
-      </WhatsAppCallProvider>
-    </DashThemeProvider>
-  );
+  return <DashboardShell>{children}</DashboardShell>;
 }

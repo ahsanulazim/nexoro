@@ -1,15 +1,14 @@
 import Anime from "@/animation/Anime";
 import Fab from "@/components/Fab";
 import Header from "@/components/Header";
+import JsonLd from "@/components/seo/JsonLd";
+import { getOrganizationSchema, getWebSiteSchema } from "@/lib/seo";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
-
-export default function layout({ children }) {
+export default function MainLayout({ children }) {
   return (
     <Anime>
+      <JsonLd data={getOrganizationSchema()} />
+      <JsonLd data={getWebSiteSchema()} />
       <Fab />
       <Header>{children}</Header>
     </Anime>

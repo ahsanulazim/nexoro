@@ -1,14 +1,18 @@
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-//export const instant = false;
+import { NOINDEX_ROBOTS } from "@/lib/seo";
 
-const page = () => {
+export const metadata = {
+  title: "Payment Failed",
+  robots: NOINDEX_ROBOTS,
+};
+
+const PaymentFailedPage = () => {
   return (
     <main className="container mx-auto py-8 min-h-[calc(100dvh-80px)] flex items-center justify-center">
-      <h2 className="text-8xl">Payment Failed</h2>
+      <h1 className="text-5xl sm:text-8xl font-semibold text-center">
+        Payment Failed
+      </h1>
     </main>
   );
 };
 
-export default page;
+export default PaymentFailedPage;

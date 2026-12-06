@@ -3,13 +3,13 @@ import Link from "next/link";
 
 const NotFound = () => {
   return (
-    <main className="flex flex-col items-center justify-center min-h-dvh py-5">
+    <main className="flex flex-col items-center justify-center min-h-dvh py-5 px-5">
       <Image
-        width={700}
-        height={700}
+        width={400}
+        height={400}
         src="/assets/404.svg"
-        alt="404"
-        className="w-full max-w-sm mx-auto max-sm:p-5"
+        alt="Page not found illustration"
+        className="w-full max-w-sm h-auto mx-auto max-sm:p-5"
         draggable={false}
       />
       <div className="flex flex-col gap-5 items-center">
@@ -19,10 +19,11 @@ const NotFound = () => {
         <p className="text-center text-balance">
           We apologize, but the page you are looking for does not exist.
         </p>
-        <Link href="/">
-          <button className="btn btn-primary bg-main border-main shadow-none hover:bg-main-dark hover:border-main-dark">
-            Go to Homepage
-          </button>
+        <Link
+          href="/"
+          className="btn btn-primary bg-main border-main shadow-none hover:bg-main-dark hover:border-main-dark"
+        >
+          Go to Homepage
         </Link>
       </div>
     </main>

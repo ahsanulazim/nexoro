@@ -89,8 +89,8 @@ const PrivacyContent = () => {
         </ul>
         <p className="text-gray-400">
           To exercise these rights, please contact us at{" "}
-          <a href="mailto:info@nexorosolution.com" className="text-white">
-            info@nexorosolution.com
+          <a href="mailto:contact@nexorosolution.com" className="text-white">
+            contact@nexorosolution.com
           </a>
           .
         </p>
@@ -113,10 +113,10 @@ const PrivacyContent = () => {
         <ul>
           <li>
             <a
-              href="mailto:info@nexorosolution.com"
+              href="mailto:contact@nexorosolution.com"
               className="text-white flex items-center gap-2"
             >
-              <LuMail /> info@nexorosolution.com
+              <LuMail /> contact@nexorosolution.com
             </a>
           </li>
           <li>

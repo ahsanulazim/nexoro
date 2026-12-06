@@ -1,49 +1,101 @@
-import Link from "next/link";
+"use client";
 
-const FALLBACK_IMAGE = "/assets/No_Image_Available.jpg";
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { LuArrowRight, LuCalendar, LuUser } from "react-icons/lu";
+import { FALLBACK_ARTICLE_IMAGE, formatArticleDate } from "@/lib/articleUtils";
+
+const isOptimizedHost = (url = "") =>
+  url.startsWith("/") || url.startsWith("https://res.cloudinary.com/");
 
 const BlogCard = ({ blog }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const categoryName = blog.category?.category || "Uncategorized";
+  const imageSrc =
+    !imgFailed && blog.image ? blog.image : FALLBACK_ARTICLE_IMAGE;
+  const articleHref = `/articles/${encodeURIComponent(blog.slug)}`;
+  const publishedDate = blog.added ? new Date(blog.added) : null;
+  const publishedIso =
+    publishedDate && !Number.isNaN(publishedDate.getTime())
+      ? publishedDate.toISOString()
+      : null;
+
   return (
-    <div className="card bg-base-300 shadow-sm overflow-hidden">
-      <Link href={`/articles/${blog.slug}`} className="w-full">
-        <figure className="relative">
-          <div className="badge badge-success badge-sm absolute top-2 right-2">
-            {blog.category?.category || "Uncategorized"}
-          </div>
-          <img
-            className="object-cover aspect-video w-full"
-            src={blog.image || FALLBACK_IMAGE}
+    <article className="group card bg-base-300 border border-base-content/10 hover:border-main/50 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 overflow-hidden h-full flex flex-col">
+      <Link href={articleHref} className="w-full block overflow-hidden">
+        <figure className="relative aspect-video w-full bg-base-200 overflow-hidden">
+          <span className="badge badge-success badge-sm absolute top-2.5 right-2.5 z-10 max-w-[65%] truncate shadow-sm font-medium">
+            {categoryName}
+          </span>
+          <Image
+            fill
+            unoptimized={!isOptimizedHost(imageSrc)}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+            className="object-cover"
+            src={imageSrc}
             alt={blog.title || "Article thumbnail"}
+            onError={() => setImgFailed(true)}
           />
         </figure>
       </Link>
-      <div className="card-body justify-between">
-        <div>
-          <Link href={`/articles/${blog.slug}`} className="block">
-            <h2 className="card-title line-clamp-2">{blog.title}</h2>
+
+      <div className="card-body p-5 flex flex-col justify-between gap-3 flex-1">
+        <div className="space-y-2.5">
+          <Link
+            href={articleHref}
+            className="block group-hover:text-main-light transition-colors"
+          >
+            <h3 className="card-title text-lg leading-snug line-clamp-2">
+              {blog.title}
+            </h3>
           </Link>
-          <p className="flex gap-2 text-xs mt-1">
-            <span className="opacity-50">
-              {blog.added
-                ? new Date(blog.added).toLocaleString("en-BD", {
-                    timeZone: "Asia/Dhaka",
-                    dateStyle: "medium",
-                  })
-                : "—"}
+
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/60">
+            <span className="inline-flex items-center gap-1">
+              <LuCalendar className="size-3.5 shrink-0" aria-hidden="true" />
+              {publishedIso ? (
+                <time dateTime={publishedIso}>
+                  {formatArticleDate(blog.added)}
+                </time>
+              ) : (
+                <span>—</span>
+              )}
             </span>
-            •
-            <span className="link link-hover link-info">
-              {blog.author || "Nexoro Team"}
+            <span aria-hidden="true">•</span>
+            <span className="inline-flex items-center gap-1 text-base-content/80 font-medium truncate max-w-40">
+              <LuUser
+                className="size-3.5 shrink-0 opacity-70"
+                aria-hidden="true"
+              />
+              {blog.author || "Nexoro Solution Team"}
             </span>
-          </p>
-          <Link href={`/articles/${blog.slug}`} className="block mt-3">
-            <p className="line-clamp-2 text-sm opacity-80">
-              {blog.description}
-            </p>
+          </div>
+
+          {blog.description && (
+            <Link href={articleHref} className="block">
+              <p className="line-clamp-2 text-sm text-base-content/75 leading-relaxed">
+                {blog.description}
+              </p>
+            </Link>
+          )}
+        </div>
+
+        <div className="pt-3 border-t border-base-content/10">
+          <Link
+            href={articleHref}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-main-light group-hover:text-main transition-colors"
+          >
+            Read Article
+            <LuArrowRight
+              className="size-4 group-hover:translate-x-1 transition-transform"
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

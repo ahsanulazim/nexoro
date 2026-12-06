@@ -74,9 +74,21 @@ export const fetchDashboardBlog = async (slug) => {
   }
 };
 
-export const fetchLatestBlogs = async () => {
+export const fetchLatestBlogs = async (context) => {
+  const exclude =
+    typeof context === "string"
+      ? context
+      : Array.isArray(context?.queryKey)
+        ? context.queryKey[1] || ""
+        : "";
+
+  const params = new URLSearchParams({ limit: "6" });
+  if (exclude) {
+    params.set("exclude", exclude);
+  }
+
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_BASE}/blogs/latestBlogs`,
+    `${process.env.NEXT_PUBLIC_API_BASE}/blogs/latestBlogs?${params.toString()}`,
     {
       method: "GET",
       headers: {
@@ -86,17 +98,30 @@ export const fetchLatestBlogs = async () => {
   );
 
   if (!res.ok) {
-    throw new Error("Failed to get latest blogs");
+    throw new Error("Failed to get latest articles");
   }
 
   return res.json();
 };
 
 export const fetchBlogsFrontend = async ({ queryKey }) => {
-  const [_key, page] = queryKey;
+  const [_key, rawParams = 1] = queryKey;
+  const {
+    page = 1,
+    limit = 8,
+    search = "",
+    category = "",
+  } = typeof rawParams === "number" ? { page: rawParams } : rawParams;
+
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  if (search) params.set("search", search);
+  if (category) params.set("category", category);
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_BASE}/blogs/allBlogs?page=${page}&limit=8`,
+    `${process.env.NEXT_PUBLIC_API_BASE}/blogs/allBlogs?${params.toString()}`,
     {
       method: "GET",
       headers: {
@@ -106,7 +131,7 @@ export const fetchBlogsFrontend = async ({ queryKey }) => {
   );
 
   if (!res.ok) {
-    throw new Error("Failed to get blogs");
+    throw new Error("Failed to load articles");
   }
 
   return res.json();

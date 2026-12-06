@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 import { toast } from "react-toastify";
 import { uploadBlogInlineImage } from "@/api/fetchBlogs";
 import {

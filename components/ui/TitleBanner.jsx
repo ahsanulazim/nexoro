@@ -1,39 +1,38 @@
-'use client'
-
+import Image from "next/image";
 import Breadcrums from "./Breadcrums";
-import { useEffect, useRef } from "react";
-import { useAnimation, useInView, motion } from "motion/react";
 
-const titleVariant = {
-  hidden: { opacity: 0, y: 50 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
-};
-
-const TitleBanner = ({ children, subtitle }) => {
-
-  const titleRef = useRef();
-  const inView = useInView(titleRef, {
-    once: true,
-    amount: 0.2,
-  });
-  const titleControls = useAnimation();
-
-  useEffect(() => {
-    if (inView) {
-      titleControls.start("visible");
-    }
-  }, [inView, titleControls]);
+const TitleBanner = ({
+  children,
+  subtitle,
+  subtitleHref,
+  breadcrumbLabel,
+  headingAs,
+  as,
+}) => {
+  const HeadingTag = headingAs || as || "h1";
 
   return (
-    <section ref={titleRef} className="h-64 xs:h-72 lg:h-96 flex flex-col justify-center bg-[url(/assets/Fractal-Glass.webp)] bg-no-repeat bg-cover relative">
-      <div className="h-16 xs:h-24 lg:h-36 absolute top-0 bg-linear-to-t from-transparent to-gray-950 w-full"></div>
-      <div className="max-w-[1426px] mx-auto p-5 flex flex-col items-center">
-        <motion.h1 initial="hidden" variants={titleVariant} animate={titleControls} className="text-2xl sm:text-3xl lg:text-5xl font-semibold text-balance text-center mb-2 line-clamp-2">
+    <section className="min-h-64 xs:min-h-72 lg:min-h-88 pt-24 pb-10 flex flex-col justify-center relative overflow-hidden isolate">
+      <Image
+        src="/assets/Fractal-Glass.webp"
+        alt=""
+        fill
+        preload
+        sizes="100vw"
+        aria-hidden="true"
+        className="object-cover object-center -z-20"
+      />
+      <div
+        aria-hidden="true"
+        className="h-20 xs:h-24 lg:h-36 absolute top-0 inset-x-0 bg-linear-to-t from-transparent to-gray-950 -z-10 pointer-events-none"
+      />
+      <div className="w-full max-w-[1426px] mx-auto px-5 flex flex-col items-center">
+        <HeadingTag className="text-2xl sm:text-3xl lg:text-5xl font-semibold text-balance text-center mb-3 line-clamp-2">
           {children}
-        </motion.h1>
-        <motion.div initial="hidden" animate={titleControls} variants={titleVariant} >
-          <Breadcrums subtitle={subtitle}>{children}</Breadcrums>
-        </motion.div>
+        </HeadingTag>
+        <Breadcrums subtitle={subtitle} subtitleHref={subtitleHref}>
+          {breadcrumbLabel ?? children}
+        </Breadcrums>
       </div>
     </section>
   );

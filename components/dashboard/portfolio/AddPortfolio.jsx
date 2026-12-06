@@ -3,6 +3,7 @@
 import { Controller, useForm } from "react-hook-form";
 import { LuArrowLeft, LuPlus } from "react-icons/lu";
 import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "@/firebase/firebase.config.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +51,8 @@ const AddPortfolio = () => {
   const mutation = useMutation({
     mutationFn: postPortfolio,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["portfolios"] });
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
       toast.success("Portfolio Posted successfully");
       reset();
     },

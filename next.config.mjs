@@ -1,7 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  compress: true,
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",
@@ -34,8 +36,7 @@ const nextConfig = {
     ],
   },
 
-  output: 'standalone',
-
+  output: "standalone",
 };
 
 export default nextConfig;

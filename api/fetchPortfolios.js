@@ -1,3 +1,5 @@
+import api from "@/axios/axiosInstance";
+
 export const postPortfolio = async (portfolioData) => {
   const portfolioInfo = new FormData();
   portfolioInfo.append("author", portfolioData.author);
@@ -13,8 +15,6 @@ export const postPortfolio = async (portfolioData) => {
   portfolioInfo.append("folder", "portfolio");
   portfolioInfo.append("image", portfolioData.image[0]);
 
-  console.log(portfolioInfo);
-
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/portfolio`, {
     method: "POST",
     body: portfolioInfo,
@@ -28,29 +28,22 @@ export const postPortfolio = async (portfolioData) => {
 };
 
 export const fetchPortfolios = async ({ queryKey }) => {
-  const [_key, page, category] = queryKey;
+  const [_key, page = 1, category = ""] = queryKey;
 
-  const url = new URL(
-    `${process.env.NEXT_PUBLIC_API_BASE}/portfolio/allPortfolios`,
-  );
-  url.searchParams.append("page", page);
-  url.searchParams.append("limit", 10);
-  if (category) {
-    url.searchParams.append("category", category);
-  }
-
-  const res = await fetch(url.toString(), {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
+  const res = await api.get("/portfolio/dashboard", {
+    params: {
+      page,
+      limit: 10,
+      ...(category ? { category } : {}),
     },
   });
 
-  if (!res.ok) {
-    throw new Error("Failed to Get Portfolios");
-  }
+  return res.data;
+};
 
-  return res.json();
+export const fetchDashboardPortfolio = async (slug) => {
+  const res = await api.get(`/portfolio/dashboard/${encodeURIComponent(slug)}`);
+  return res.data;
 };
 
 export const fetchCategories = async () => {
@@ -70,10 +63,17 @@ export const fetchCategories = async () => {
 };
 
 export const fetchPortfolioFrontend = async ({ queryKey }) => {
-  const [_key, page, category] = queryKey;
+  const [_key, page = 1, category = "", search = ""] = queryKey;
+
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: "12",
+  });
+  if (category) params.set("category", category);
+  if (search) params.set("search", search);
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_BASE}/portfolio/allPortfolios?category=${category}&page=${page}&limit=12`,
+    `${process.env.NEXT_PUBLIC_API_BASE}/portfolio/allPortfolios?${params.toString()}`,
     {
       method: "GET",
       headers: {

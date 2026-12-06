@@ -1,20 +1,38 @@
 import Link from "next/link";
-import React from "react";
 import { LuHouse } from "react-icons/lu";
 
-const Breadcrums = ({ children, subtitle }) => {
+const Breadcrums = ({ children, subtitle, subtitleHref }) => {
+  const subtitlePath =
+    subtitleHref ||
+    (subtitle
+      ? `/${subtitle.trim().toLowerCase().replace(/\s+/g, "-")}`
+      : null);
+
   return (
-    <div className="breadcrumbs max-sm:max-w-[250px] max-md:text-sm line-clamp-1">
+    <nav
+      aria-label="Breadcrumb"
+      className="breadcrumbs max-w-full text-xs sm:text-sm"
+    >
       <ul>
         <li>
-          <Link href="/">
-            <LuHouse />
+          <Link href="/" aria-label="Home" className="hover:text-main-light">
+            <LuHouse className="size-4" aria-hidden="true" />
           </Link>
         </li>
-        {subtitle && <li><Link href={`/${subtitle.slice(0, 1).toLowerCase() + subtitle.slice(1, subtitle.length)}`}>{subtitle}</Link></li>}
-        <li className="">{children}</li>
+        {subtitle && subtitlePath && (
+          <li>
+            <Link href={subtitlePath} className="hover:text-main-light">
+              {subtitle}
+            </Link>
+          </li>
+        )}
+        <li aria-current="page">
+          <span className="inline-block max-w-[180px] sm:max-w-sm md:max-w-md truncate opacity-85">
+            {children}
+          </span>
+        </li>
       </ul>
-    </div>
+    </nav>
   );
 };
 

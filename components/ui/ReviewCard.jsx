@@ -51,7 +51,7 @@ const ReviewCard = ({ review, className, controller }) => {
                 </div>
               </div>
               <div>
-                <h2>{review?.clientName || "Customer Name"}</h2>
+                <h3>{review?.clientName || "Customer Name"}</h3>
               </div>
             </div>
             <Rating rating={review?.rating} />
@@ -69,17 +69,19 @@ const ReviewCard = ({ review, className, controller }) => {
                 </p>
                 <div className="flex items-center gap-2">
                   <button
+                    aria-label="Delete review"
                     className="btn btn-sm btn-square btn-error"
                     onClick={() => removeReview({ id: review._id })}
                     disabled={isPending}
                   >
-                    <LuTrash2 />
+                    <LuTrash2 aria-hidden="true" />
                   </button>
                   <button
+                    aria-label="Edit review"
                     className="btn btn-sm btn-square btn-primary"
                     onClick={() => editReview.current.showModal()}
                   >
-                    <LuSquarePen />
+                    <LuSquarePen aria-hidden="true" />
                   </button>
                 </div>
               </div>
